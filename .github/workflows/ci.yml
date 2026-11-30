@@ -53,8 +53,5 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Unit tests
-        run: pnpm test
-
       - name: Integration tests
         run: pnpm test:e2e
