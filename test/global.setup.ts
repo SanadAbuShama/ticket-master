@@ -14,7 +14,7 @@ export default async function setup() {
   }
 
   const pool = new Pool({ connectionString: url });
-  await migrate(drizzle({ client: pool }), { migrationsFolder: './drizzle' });
+  await migrate(drizzle({ client: pool }), { migrationsFolder: '../drizzle' });
   await pool.end();
 }
 
