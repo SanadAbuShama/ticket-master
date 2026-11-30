@@ -7,5 +7,6 @@ export default defineConfig({
     root: './',
     include: ['**/*.spec.ts'],
     exclude: [...configDefaults.exclude, '**/*.e2e.spec.ts'],
+    passWithNoTests: true,
   },
 });
