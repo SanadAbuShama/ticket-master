@@ -6,4 +6,4 @@ import { HealthService } from './health.service.js';
   controllers: [HealthController],
   providers: [HealthService],
 })
-export class HealthModule { }
+export class HealthModule {}

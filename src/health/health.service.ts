@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 
 @Injectable()
 export class HealthService {
-  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) { }
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
 
   async checkDatabase(): Promise<'ok' | 'error'> {
     try {

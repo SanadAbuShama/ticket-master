@@ -7,7 +7,7 @@ import { CredentialsService } from './credentials.service.js';
 import { DrizzleAuthenticationStore } from './drizzle.authentication.store.js';
 
 @Module({
-  imports:[UsersModule],
+  imports: [UsersModule],
   controllers: [AuthController],
   providers: [AuthService, SessionAuth, CredentialsService, DrizzleAuthenticationStore],
 })

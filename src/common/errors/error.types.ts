@@ -1,5 +1,5 @@
-import { ErrorCode } from "./error.codes.js";
-import { z } from 'zod'
+import { ErrorCode } from './error.codes.js';
+import { z } from 'zod';
 
 export const errorDetailSchema = z.object({ field: z.string(), message: z.string() });
 
@@ -11,4 +11,4 @@ export const errorBodySchema = z.object({
 
 export type ErrorDetail = z.infer<typeof errorDetailSchema>;
 
-export type ErrorBody = z.infer<typeof errorBodySchema>
+export type ErrorBody = z.infer<typeof errorBodySchema>;

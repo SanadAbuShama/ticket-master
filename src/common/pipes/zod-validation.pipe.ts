@@ -1,4 +1,4 @@
-import { ArgumentMetadata, Injectable, PipeTransform } from '@nestjs/common';
+import { type ArgumentMetadata, Injectable, type PipeTransform } from '@nestjs/common';
 import { AppError } from '../errors/app.error.js';
 import { ErrorCode } from '../errors/error.codes.js';
 import type { ErrorDetail } from '../errors/error.types.js';
@@ -16,9 +16,7 @@ export class SchemaValidationPipe implements PipeTransform {
     if (result.issues) {
       const details: ErrorDetail[] = result.issues.map((issue) => ({
         field: issue.path?.length
-          ? issue.path
-              .map((segment) => (typeof segment === 'object' ? String(segment.key) : String(segment)))
-              .join('.')
+          ? issue.path.map((segment) => (typeof segment === 'object' ? String(segment.key) : String(segment))).join('.')
           : metadata.type,
         message: issue.message,
       }));
