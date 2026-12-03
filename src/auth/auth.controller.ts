@@ -6,6 +6,7 @@ import { type UserResponse, userResponseSchema, type InternalUser, toUserRespons
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse } from '@nestjs/swagger';
 import { ApiErrorResponse, ApiSessionRequired } from '../common/decorators/api.doc.decorators.js';
 import { ErrorCode } from '../common/errors/error.codes.js';
+import { Can } from '@nestjs/authorization';
 
 @Controller('auth')
 export class AuthController {
@@ -34,6 +35,7 @@ export class AuthController {
   @ApiNoContentResponse()
   @ApiSessionRequired()
   @Post('sign-out')
+  @Can.Anyone()
   async signOut(): Promise<void> {
     await this.authService.signOut();
   }
@@ -41,6 +43,7 @@ export class AuthController {
   @ApiOkResponse({ description: 'The current user', standardSchema: userResponseSchema })
   @ApiSessionRequired()
   @Get('me')
+  @Can.Anyone()
   me(@CurrentUser() user: InternalUser): UserResponse {
     return toUserResponse(user);
   }

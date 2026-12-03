@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { check, pgEnum, text, timestamp, uuid, varchar, snakeCase } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
+import { EVENT_STATUS } from '../../events/event.constants.js';
 
-export const eventStatus = pgEnum('event_status', ['draft', 'published', 'cancelled', 'ended']);
+export const eventStatus = pgEnum('event_status', EVENT_STATUS);
 
 export const events = snakeCase.table(
   'events',
@@ -13,7 +14,7 @@ export const events = snakeCase.table(
     venue: varchar().notNull(),
     description: text(),
     city: varchar().notNull(),
-    timeZone: varchar('timezone').notNull(),
+    timezone: varchar('timezone').notNull(),
     createdBy: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
