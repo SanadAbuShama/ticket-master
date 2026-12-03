@@ -17,5 +17,3 @@ export default async function setup() {
   await migrate(drizzle({ client: pool }), { migrationsFolder: './drizzle' });
   await pool.end();
 }
-
-

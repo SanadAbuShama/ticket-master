@@ -1,12 +1,12 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { HealthService } from './health.service.js';
-import { HealthResponse } from './database.health.dto.js';
+import type { HealthResponse } from './database.health.dto.js';
 import { Public } from '@nestjs/authentication';
 
 @Public()
 @Controller('health')
 export class HealthController {
-  constructor(private readonly healthService: HealthService) { }
+  constructor(private readonly healthService: HealthService) {}
 
   @Get()
   async checkHealth(): Promise<HealthResponse> {
@@ -15,8 +15,8 @@ export class HealthController {
     if (databaseCheck === 'ok') {
       return {
         status: 'ok',
-        database: 'ok'
-      }
+        database: 'ok',
+      };
     }
 
     throw new ServiceUnavailableException();

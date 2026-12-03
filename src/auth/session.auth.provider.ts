@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import { AuthenticationRegistry, SessionCookieProvider, type SessionRecord } from '@nestjs/authentication';
 import type { InternalUser } from '../users/user.types.js';

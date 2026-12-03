@@ -8,7 +8,7 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   BAD_REQUEST: 'BAD_REQUEST',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
-  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS'
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -23,7 +23,7 @@ export const statusByCode: Record<ErrorCode, number> = {
   EMAIL_TAKEN: 409,
   SERVICE_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
-  TOO_MANY_REQUESTS: 429
+  TOO_MANY_REQUESTS: 429,
 };
 
 export const codeByStatus: Partial<Record<number, ErrorCode>> = {

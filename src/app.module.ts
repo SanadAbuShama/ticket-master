@@ -14,7 +14,7 @@ import { SchemaValidationPipe } from './common/pipes/zod-validation.pipe.js';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      validate: (config) => EnvironmentVariablesSchema.parse(config)
+      validate: (config) => EnvironmentVariablesSchema.parse(config),
     }),
     DrizzleModule.forRootAsync({
       inject: [ConfigService],
@@ -30,11 +30,11 @@ import { SchemaValidationPipe } from './common/pipes/zod-validation.pipe.js';
       },
     }),
     AuthModule,
-    HealthModule
+    HealthModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
-    { provide: APP_PIPE, useClass: SchemaValidationPipe }
-  ]
+    { provide: APP_PIPE, useClass: SchemaValidationPipe },
+  ],
 })
-export class AppModule { }
+export class AppModule {}
