@@ -1,8 +1,7 @@
 import { Policy } from '@nestjs/authorization';
-import type { InternalUser, Role } from '../users/user.types.js';
-
-export const hasAnyRoles = (user: InternalUser, roles: readonly Role[]) =>
-  roles.some((role) => user.roles.includes(role));
+import type { InternalUser } from '../users/user.types.js';
+import type { InternalEvent } from './event.types.js';
+import { hasAnyRoles } from '../common/utils/has-any-roles.js';
 
 @Policy()
 export class EventPolicy {
@@ -10,5 +9,13 @@ export class EventPolicy {
     if (!user) return false;
 
     return hasAnyRoles(user, ['organizer']);
+  }
+
+  view(user: InternalUser | null, event: InternalEvent): boolean {
+    if (event.status !== 'draft') {
+      return true;
+    }
+
+    return !!user && (hasAnyRoles(user, ['admin']) || user.id === event.organizer.id);
   }
 }

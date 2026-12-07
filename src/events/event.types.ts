@@ -1,4 +1,5 @@
 import { events } from '../database/schema/index.js';
+import type { EVENT_STATUS } from './event.constants.js';
 import type { EventRow } from './event.request.js';
 
 export type CreateEventInput = Pick<
@@ -9,3 +10,5 @@ export type CreateEventInput = Pick<
 export type InternalEvent = EventRow & {
   organizer: { id: string; name: string };
 };
+
+export type EventStatus = (typeof EVENT_STATUS)[number];

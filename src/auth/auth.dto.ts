@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { emailSchema } from '../common/schemas/email.schema.js';
 import { passwordSchema } from '../common/schemas/password.schema.js';
-import { ROLES } from '../database/schema/index.js';
+import { ROLES } from '../users/event.constants.js';
 
 export const signUpSchema = z.object({
   name: z.string().trim().min(1).max(100),

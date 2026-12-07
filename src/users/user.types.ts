@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ROLES, users } from '../database/schema/index.js';
+import { users } from '../database/schema/index.js';
+import { ROLES } from './event.constants.js';
 
 export type Role = (typeof ROLES)[number];
 
