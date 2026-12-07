@@ -1,10 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import {
-  ApiBadRequestResponse,
-  ApiCookieAuth,
-  ApiResponse,
-  ApiUnauthorizedResponse,
-} from '@nestjs/swagger';
+import { ApiCookieAuth, ApiResponse } from '@nestjs/swagger';
 import { errorResponseFor } from '../errors/error.response.dto.js';
 import { ErrorCode, messageByCode, statusByCode } from '../errors/error.codes.js';
 

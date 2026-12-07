@@ -1,11 +1,12 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
 export default async function setup() {
   if (existsSync('.env.test')) {
-    process.loadEnvFile('.env.test');
+    Object.assign(process.env, parseEnv(readFileSync('.env.test', 'utf8')));
   }
 
   const url = process.env.DATABASE_URL ?? '';
