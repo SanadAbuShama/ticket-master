@@ -7,6 +7,10 @@
   "packageManager": "pnpm@11.25.0",
   "license": "UNLICENSED",
   "type": "module",
+  "lint-staged": {
+    "*.{ts,js,json,md,yml}": "pnpm exec prettier --write",
+    "*.ts": "pnpm exec oxlint"
+  },
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
@@ -24,7 +28,8 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "prepare": "husky"
   },
   "dependencies": {
     "@nestjs/authentication": "^0.1.5",
@@ -52,6 +57,8 @@
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
     "drizzle-kit": "1.0.0-rc.5",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
