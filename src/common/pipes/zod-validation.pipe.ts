@@ -16,7 +16,11 @@ export class SchemaValidationPipe implements PipeTransform {
     if (result.issues) {
       const details: ErrorDetail[] = result.issues.map((issue) => ({
         field: issue.path?.length
-          ? issue.path.map((segment) => (typeof segment === 'object' ? String(segment.key) : String(segment))).join('.')
+          ? issue.path
+              .map((segment) =>
+                typeof segment === 'object' ? String(segment.key) : String(segment),
+              )
+              .join('.')
           : metadata.type,
         message: issue.message,
       }));

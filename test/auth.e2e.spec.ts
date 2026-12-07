@@ -1,36 +1,20 @@
-import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
-import { appOptions, configureApp } from '../src/app.setup.js';
 import { sessions, users } from '../src/database/schema/index.js';
 import { ErrorCode, messageByCode } from '../src/common/errors/error.codes.js';
 import type { ErrorDetail } from '../src/common/errors/error.types.js';
-
-const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+import { createTestApp, daysAgo, signUp } from './helpers.js';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
   let db: NodePgDatabase;
 
-  async function signUpAndGetCookie(email = 'sara@mail.com'): Promise<string[]> {
-    const response = await request(app.getHttpServer())
-      .post('/api/v1/auth/sign-up')
-      .send({ name: 'Sara', email, password: 'a-long-password-123' })
-      .expect(201);
-
-    return response.headers['set-cookie'] as unknown as string[];
-  }
-
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication(appOptions);
-    configureApp(app);
-    await app.init();
+    app = await createTestApp();
     db = app.get(getDrizzleToken());
   });
 
@@ -71,11 +55,8 @@ describe('Auth (e2e)', () => {
     });
 
     it('rejects an email that is already registered, in any letter case', async () => {
-      // Arrange: an existing user
-      await request(app.getHttpServer())
-        .post('/api/v1/auth/sign-up')
-        .send({ name: 'Sara', email: 'sara@mail.com', password: 'a-long-password-123' })
-        .expect(201);
+      // Arrange: an existing user (Sara, sara@mail.com)
+      await signUp(app);
 
       // Act: sign up again with the same email, differently written
       const response = await request(app.getHttpServer())
@@ -115,7 +96,12 @@ describe('Auth (e2e)', () => {
     it('rejects signing up as an admin, and creates no user', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/auth/sign-up')
-        .send({ name: 'Mallory', email: 'mallory@mail.com', password: 'a-long-password-123', role: 'admin' })
+        .send({
+          name: 'Mallory',
+          email: 'mallory@mail.com',
+          password: 'a-long-password-123',
+          role: 'admin',
+        })
         .expect(400);
 
       expect(response.body.error.code).toBe(ErrorCode.VALIDATION_FAILED);
@@ -130,7 +116,12 @@ describe('Auth (e2e)', () => {
     it('gives a user who signs up as an organizer both the attendee and organizer roles', async () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/auth/sign-up')
-        .send({ name: 'Omar', email: 'omar@mail.com', password: 'a-long-password-123', role: 'organizer' })
+        .send({
+          name: 'Omar',
+          email: 'omar@mail.com',
+          password: 'a-long-password-123',
+          role: 'organizer',
+        })
         .expect(201);
 
       expect(response.body.roles).toEqual(expect.arrayContaining(['attendee', 'organizer']));
@@ -154,7 +145,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('stores only a hash of the session token, never the token itself', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
       const token = String(cookie).split(';')[0]!.split('=')[1]!;
 
@@ -167,7 +158,7 @@ describe('Auth (e2e)', () => {
 
   describe('POST /api/v1/auth/sign-in', () => {
     beforeEach(async () => {
-      await signUpAndGetCookie();
+      await signUp(app);
     });
 
     it('signs in with the right password and starts a working session', async () => {
@@ -186,7 +177,10 @@ describe('Auth (e2e)', () => {
       const cookie = response.headers['set-cookie'];
       expect(String(cookie)).toContain('__Host-sid=');
 
-      const me = await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
+      const me = await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Cookie', cookie)
+        .expect(200);
 
       expect(me.body.email).toBe('sara@mail.com');
     });
@@ -244,9 +238,12 @@ describe('Auth (e2e)', () => {
 
   describe('GET /api/v1/auth/me', () => {
     it('returns the signed-in user', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
-      const response = await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', cookie).expect(200);
+      const response = await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Cookie', cookie)
+        .expect(200);
 
       expect(response.body).toEqual({
         id: expect.any(String),
@@ -275,7 +272,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('rejects a session whose user has been suspended', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
       await db.update(users).set({ status: 'suspended' }).where(eq(users.email, 'sara@mail.com'));
 
@@ -286,7 +283,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('rejects a session that has been idle for longer than the idle timeout', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
       // Pretend the session was last used 4 days ago (the idle timeout is 3 days).
       await db.update(sessions).set({ lastActiveAt: daysAgo(4) });
@@ -295,7 +292,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('keeps a session that was used within the idle timeout', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
       await db.update(sessions).set({ lastActiveAt: daysAgo(2) });
 
@@ -303,7 +300,7 @@ describe('Auth (e2e)', () => {
     });
 
     it('rejects a session past its absolute expiry, even if recently used', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
       await db.update(sessions).set({ expiresAt: daysAgo(1) });
 
@@ -313,7 +310,7 @@ describe('Auth (e2e)', () => {
 
   describe('POST /api/v1/auth/sign-out', () => {
     it('ends the session, so the old cookie no longer works', async () => {
-      const cookie = await signUpAndGetCookie();
+      const { cookie } = await signUp(app);
 
       const signOut = await request(app.getHttpServer())
         .post('/api/v1/auth/sign-out')

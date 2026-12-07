@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { AuthenticationStorage, type SessionRecord, type SessionStore } from '@nestjs/authentication';
+import {
+  AuthenticationStorage,
+  type SessionRecord,
+  type SessionStore,
+} from '@nestjs/authentication';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, eq, lt, lte } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -34,7 +38,10 @@ export class DrizzleAuthenticationStore implements SessionStore {
   }
 
   async deleteSession(id: string): Promise<boolean> {
-    const deleted = await this.db.delete(sessions).where(eq(sessions.id, id)).returning({ id: sessions.id });
+    const deleted = await this.db
+      .delete(sessions)
+      .where(eq(sessions.id, id))
+      .returning({ id: sessions.id });
     return deleted.length > 0;
   }
 
@@ -53,5 +60,7 @@ type WithoutNulls<T> = { [K in keyof T as null extends T[K] ? never : K]: T[K] }
 };
 
 function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
-  return Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)) as WithoutNulls<T>;
+  return Object.fromEntries(
+    Object.entries(row).filter(([, value]) => value !== null),
+  ) as WithoutNulls<T>;
 }

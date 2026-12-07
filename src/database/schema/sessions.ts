@@ -15,5 +15,8 @@ export const sessions = snakeCase.table(
     metadata: jsonb().$type<Record<string, unknown>>(),
     mfa: text().$type<MfaState>(),
   },
-  (table) => [index('idx_sessions_user_id').on(table.userId), index('idx_sessions_expires_at').on(table.expiresAt)],
+  (table) => [
+    index('idx_sessions_user_id').on(table.userId),
+    index('idx_sessions_expires_at').on(table.expiresAt),
+  ],
 );

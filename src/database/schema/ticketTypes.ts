@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { char, check, index, integer, pgEnum, snakeCase, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
+import {
+  char,
+  check,
+  index,
+  integer,
+  pgEnum,
+  snakeCase,
+  timestamp,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import { events } from './events.js';
 
 export const ticketTypeStatus = pgEnum('ticket_type_status', ['hidden', 'visible']);

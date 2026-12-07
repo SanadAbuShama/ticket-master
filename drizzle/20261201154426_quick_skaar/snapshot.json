@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "42324ac8-d161-436c-96ac-e6c199336fbc",
+  "prevIds": [
+    "44010834-0be9-42c2-ac1e-3d20129d87bd"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_role"
+      ],
+      "writes": [
+        "s|enum|public.user_role",
+        "n|enum|public.user_role",
+        "e|enum|public.user_role",
+        "n|type|public.user_role",
+        "s|colprop|public.users.roles.type",
+        "s|colprop|public.users.roles.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.roles"
+      ],
+      "sqlHash": "d0c59a1b1a21480e"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"user_role\"]",
+      "set": {
+        "values": [
+          "attendee",
+          "organizer",
+          "admin"
+        ]
+      }
+    }
+  ]
+}

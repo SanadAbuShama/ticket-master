@@ -15,7 +15,13 @@ import { events } from './events.js';
 import { users } from './users.js';
 import { ticketTypes } from './ticketTypes.js';
 
-export const orderStatus = pgEnum('order_status', ['pending_payment', 'paid', 'expired', 'refunded', 'cancelled']);
+export const orderStatus = pgEnum('order_status', [
+  'pending_payment',
+  'paid',
+  'expired',
+  'refunded',
+  'cancelled',
+]);
 
 export const orders = snakeCase.table(
   'orders',
@@ -34,7 +40,10 @@ export const orders = snakeCase.table(
     updatedAt: timestamp({ withTimezone: true }).$onUpdate(() => new Date()),
   },
   (table) => [
-    check('chk_orders_buyer_email_lowercase', sql`${table.buyerEmail} = lower(${table.buyerEmail})`),
+    check(
+      'chk_orders_buyer_email_lowercase',
+      sql`${table.buyerEmail} = lower(${table.buyerEmail})`,
+    ),
     index('idx_orders_event_id').on(table.eventId),
   ],
 );

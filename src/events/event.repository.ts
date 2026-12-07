@@ -1,0 +1,64 @@
+import { Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { users } from '../database/schema/users.js';
+import { eq } from 'drizzle-orm';
+import { events } from '../database/schema/events.js';
+import type { CreateEventInput, InternalEvent } from './event.types.js';
+
+@Injectable()
+export class EventsRepository {
+  constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
+
+  async create(
+    organizerId: string,
+    { name, city, timezone, venue, startDate, endDate, description }: CreateEventInput,
+  ): Promise<InternalEvent> {
+    const [createdEventRow] = await this.db
+      .insert(events)
+      .values({
+        name,
+        city,
+        createdBy: organizerId,
+        startDate,
+        endDate,
+        timezone,
+        venue,
+        description,
+      })
+      .returning({ id: events.id });
+
+    if (!createdEventRow) {
+      throw new Error('Insert returned no row');
+    }
+
+    const createdEvent = await this.findById(createdEventRow.id);
+
+    if (!createdEvent) {
+      throw new Error('Event not found right after insert');
+    }
+
+    return createdEvent;
+  }
+
+  async findById(id: string): Promise<InternalEvent | null> {
+    const [eventRow] = await this.db
+      .select({
+        event: events,
+        organizer: {
+          id: users.id,
+          name: users.name,
+        },
+      })
+      .from(events)
+      .innerJoin(users, eq(events.createdBy, users.id))
+      .where(eq(events.id, id));
+
+    return eventRow
+      ? {
+          ...eventRow.event,
+          organizer: eventRow.organizer,
+        }
+      : null;
+  }
+}
