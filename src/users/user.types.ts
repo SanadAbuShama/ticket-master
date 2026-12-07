@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import { userRole, users } from '../database/schema/index.js';
-
-export const ROLES = ['attendee', 'organizer', 'admin'] as const;
+import { ROLES, users } from '../database/schema/index.js';
 
 export type Role = (typeof ROLES)[number];
 

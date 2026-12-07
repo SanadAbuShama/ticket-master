@@ -60,6 +60,7 @@ type WithoutNulls<T> = { [K in keyof T as null extends T[K] ? never : K]: T[K] }
 };
 
 function withoutNulls<T extends object>(row: T): WithoutNulls<T> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fromEntries loses key types; the filter above guarantees no nulls
   return Object.fromEntries(
     Object.entries(row).filter(([, value]) => value !== null),
   ) as WithoutNulls<T>;

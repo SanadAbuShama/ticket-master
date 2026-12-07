@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, pgEnum, snakeCase, timestamp, uuid, varchar } from 'drizzle-orm/pg-core';
-import { ROLES } from '../../users/user.types.js';
+
+export const ROLES = ['attendee', 'organizer', 'admin'] as const;
 
 export const userStatus = pgEnum('user_status', ['active', 'deactivated', 'suspended']);
 

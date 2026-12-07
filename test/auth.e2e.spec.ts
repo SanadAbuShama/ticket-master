@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { sessions, users } from '../src/database/schema/index.js';
 import { ErrorCode, messageByCode } from '../src/common/errors/error.codes.js';
 import type { ErrorDetail } from '../src/common/errors/error.types.js';
-import { createTestApp, daysAgo, signUp } from './helpers.js';
+import { cookieValueOf, createTestApp, daysAgo, findSessionCookie, signUp } from './helpers.js';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
@@ -42,11 +42,11 @@ describe('Auth (e2e)', () => {
       });
 
       // A session cookie was set, with the attributes we chose.
-      const cookie = String(response.headers['set-cookie']);
-      expect(cookie).toContain('__Host-sid=');
-      expect(cookie).toContain('HttpOnly');
-      expect(cookie).toContain('Secure');
-      expect(cookie).toContain('SameSite=Lax');
+      const sessionCookie = findSessionCookie(response.headers['set-cookie']);
+      expect(sessionCookie).toBeDefined();
+      expect(sessionCookie).toContain('HttpOnly');
+      expect(sessionCookie).toContain('Secure');
+      expect(sessionCookie).toContain('SameSite=Lax');
 
       // The database holds a scrypt hash, never the password.
       const [row] = await db.select().from(users).where(eq(users.email, 'sara@mail.com'));
@@ -147,7 +147,7 @@ describe('Auth (e2e)', () => {
     it('stores only a hash of the session token, never the token itself', async () => {
       const { cookie } = await signUp(app);
 
-      const token = String(cookie).split(';')[0]!.split('=')[1]!;
+      const token = cookieValueOf(findSessionCookie(cookie)!);
 
       const [session] = await db.select().from(sessions);
       expect(session?.id).toBeDefined();
@@ -175,7 +175,7 @@ describe('Auth (e2e)', () => {
       });
 
       const cookie = response.headers['set-cookie'];
-      expect(String(cookie)).toContain('__Host-sid=');
+      expect(findSessionCookie(cookie)).toBeDefined();
 
       const me = await request(app.getHttpServer())
         .get('/api/v1/auth/me')
@@ -232,7 +232,9 @@ describe('Auth (e2e)', () => {
         .send({ email: 'sara@mail.com', password: 'a-long-password-123' })
         .expect(200);
 
-      expect(String(first.headers['set-cookie'])).not.toBe(String(second.headers['set-cookie']));
+      const firstToken = cookieValueOf(findSessionCookie(first.headers['set-cookie'])!);
+      const secondToken = cookieValueOf(findSessionCookie(second.headers['set-cookie'])!);
+      expect(firstToken).not.toBe(secondToken);
     });
   });
 
@@ -317,7 +319,8 @@ describe('Auth (e2e)', () => {
         .set('Cookie', cookie)
         .expect(204);
 
-      expect(String(signOut.headers['set-cookie'])).toContain('__Host-sid=');
+      // The response clears the session cookie.
+      expect(findSessionCookie(signOut.headers['set-cookie'])).toBeDefined();
 
       await request(app.getHttpServer()).get('/api/v1/auth/me').set('Cookie', cookie).expect(401);
 

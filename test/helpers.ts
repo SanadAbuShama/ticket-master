@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { appOptions, configureApp } from '../src/app.setup.js';
+import { userResponseSchema } from '../src/users/user.types.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -17,6 +18,18 @@ export async function createTestApp(): Promise<INestApplication> {
   return app;
 }
 
+export const SESSION_COOKIE_NAME = '__Host-sid';
+
+export function findSessionCookie(setCookie: unknown): string | undefined {
+  const cookies: unknown[] = Array.isArray(setCookie) ? setCookie : [];
+  return cookies.find(
+    (cookie): cookie is string =>
+      typeof cookie === 'string' && cookie.startsWith(`${SESSION_COOKIE_NAME}=`),
+  );
+}
+
+export const cookieValueOf = (cookie: string) => cookie.split(';')[0].split('=')[1];
+
 type SignUpBody = {
   name?: string;
   email?: string;
@@ -24,7 +37,17 @@ type SignUpBody = {
   role?: 'attendee' | 'organizer';
 };
 
-type SignedUpUser = { id: string; name: string; email: string; roles: string[] };
+/** The cookies from a response's Set-Cookie header (an array at runtime, whatever the types say). */
+function cookiesOf(response: { headers: Record<string, unknown> }): string[] {
+  const header = response.headers['set-cookie'];
+  if (
+    !Array.isArray(header) ||
+    !header.every((cookie): cookie is string => typeof cookie === 'string')
+  ) {
+    throw new Error('Expected the response to set cookies');
+  }
+  return header;
+}
 
 /** Signs up a user (Sara, an attendee, unless overridden) and returns their session cookie and profile. */
 export async function signUp(app: INestApplication, overrides: SignUpBody = {}) {
@@ -34,7 +57,7 @@ export async function signUp(app: INestApplication, overrides: SignUpBody = {}) 
     .expect(201);
 
   return {
-    cookie: response.headers['set-cookie'] as unknown as string[],
-    user: response.body as SignedUpUser,
+    cookie: cookiesOf(response),
+    user: userResponseSchema.parse(response.body),
   };
 }
