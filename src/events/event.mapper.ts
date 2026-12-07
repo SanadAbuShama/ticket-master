@@ -1,5 +1,8 @@
 import type { EventResponse } from './event.response.js';
-import type { InternalEvent } from './event.types.js';
+import type { EventStatus, InternalEvent } from './event.types.js';
+
+export const effectiveStatus = (event: InternalEvent, now = new Date()): EventStatus =>
+  event.status === 'published' && event.endDate <= now ? 'ended' : event.status;
 
 export const toEventResponse = (event: InternalEvent): EventResponse => ({
   id: event.id,
@@ -10,7 +13,7 @@ export const toEventResponse = (event: InternalEvent): EventResponse => ({
   timezone: event.timezone,
   startDate: event.startDate.toISOString(),
   endDate: event.endDate.toISOString(),
-  status: event.status,
+  status: effectiveStatus(event),
   organizer: {
     id: event.organizer.id,
     name: event.organizer.name,

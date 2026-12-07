@@ -1,15 +1,16 @@
 import type { INestApplication } from '@nestjs/common';
 import { getDrizzleToken } from '@nestjs/drizzle';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events } from '../src/database/schema/index.js';
+import { events, users } from '../src/database/schema/index.js';
 import { ErrorCode, messageByCode } from '../src/common/errors/error.codes.js';
 import type { ErrorDetail } from '../src/common/errors/error.types.js';
 import { createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
 import type { createEventRequestSchema } from '../src/events/event.request.js';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 type CreateEventBody = z.input<typeof createEventRequestSchema>;
 
@@ -40,6 +41,26 @@ describe('Events (e2e)', () => {
 
   const signUpOrganizer = (overrides = {}) =>
     signUp(app, { name: 'Omar', email: 'omar@mail.com', role: 'organizer', ...overrides });
+
+  const signUpAdmin = async () => {
+    const signedUp = await signUp(app, { name: 'Ada', email: 'ada@mail.com' });
+    await db
+      .update(users)
+      .set({ roles: ['admin'] })
+      .where(eq(users.id, signedUp.user.id));
+    return signedUp;
+  };
+
+  const createDraft = async (cookie: string[]) =>
+    (await createEvent(cookie).send(validEvent()).expect(201)).body;
+
+  const setStatus = (id: string, status: 'published' | 'cancelled') =>
+    db.update(events).set({ status }).where(eq(events.id, id));
+
+  const getEvent = (id: string, cookie?: string[]) => {
+    const req = request(app.getHttpServer()).get(`/api/v1/events/${id}`);
+    return cookie ? req.set('Cookie', cookie) : req;
+  };
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -173,6 +194,125 @@ describe('Events (e2e)', () => {
       const [row] = await db.select().from(events);
       expect(row?.status).toBe('draft');
       expect(row?.createdBy).toBe(user.id);
+    });
+  });
+
+  describe('GET /api/v1/events/:id', () => {
+    it('shows a published event to a guest', async () => {
+      const { cookie, user } = await signUpOrganizer();
+      const created = await createDraft(cookie);
+      await setStatus(created.id, 'published');
+
+      const response = await getEvent(created.id).expect(200);
+
+      expect(response.body).toEqual({
+        ...created,
+        status: 'published',
+        organizer: { id: user.id, name: 'Omar' },
+      });
+    });
+
+    it('shows a cancelled event to a guest', async () => {
+      const { cookie } = await signUpOrganizer();
+      const created = await createDraft(cookie);
+      await setStatus(created.id, 'cancelled');
+
+      const response = await getEvent(created.id).expect(200);
+
+      expect(response.body.status).toBe('cancelled');
+    });
+
+    it('shows a draft to its organizer', async () => {
+      const { cookie } = await signUpOrganizer();
+      const created = await createDraft(cookie);
+
+      const response = await getEvent(created.id, cookie).expect(200);
+
+      expect(response.body).toEqual(created);
+    });
+
+    it('shows a draft to an admin', async () => {
+      const { cookie: organizerCookie } = await signUpOrganizer();
+      const created = await createDraft(organizerCookie);
+      const { cookie: adminCookie } = await signUpAdmin();
+
+      const response = await getEvent(created.id, adminCookie).expect(200);
+
+      expect(response.body).toEqual(created);
+    });
+
+    it('hides a draft from everyone else with the exact same 404 as a missing event', async () => {
+      const { cookie: organizerCookie } = await signUpOrganizer();
+      const draft = await createDraft(organizerCookie);
+      const { cookie: otherOrganizerCookie } = await signUpOrganizer({
+        name: 'Lina',
+        email: 'lina@mail.com',
+      });
+      const { cookie: attendeeCookie } = await signUp(app);
+
+      const missing = await getEvent(randomUUID()).expect(404);
+      expect(missing.body).toEqual({
+        error: {
+          code: ErrorCode.NOT_FOUND,
+          message: messageByCode[ErrorCode.NOT_FOUND],
+        },
+      });
+
+      const asOtherOrganizer = await getEvent(draft.id, otherOrganizerCookie).expect(404);
+      const asAttendee = await getEvent(draft.id, attendeeCookie).expect(404);
+      const asGuest = await getEvent(draft.id).expect(404);
+
+      expect(asOtherOrganizer.body).toEqual(missing.body);
+      expect(asAttendee.body).toEqual(missing.body);
+      expect(asGuest.body).toEqual(missing.body);
+    });
+
+    it('rejects a malformed id with a validation error', async () => {
+      const response = await getEvent('not-a-uuid').expect(400);
+
+      expect(response.body.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(invalidFields(response.body)).toEqual(['id']);
+    });
+
+    it('treats an unknown session cookie as a guest', async () => {
+      const { cookie } = await signUpOrganizer();
+      const created = await createDraft(cookie);
+      await setStatus(created.id, 'published');
+
+      const response = await getEvent(created.id, ['__Host-sid=not-a-real-session']).expect(200);
+
+      expect(response.body.id).toBe(created.id);
+    });
+
+    it('shows a published event whose end date has passed as ended', async () => {
+      const { cookie } = await signUpOrganizer();
+      const created = await createDraft(cookie);
+
+      await db
+        .update(events)
+        .set({ status: 'published', startDate: daysAgo(3), endDate: daysAgo(2) })
+        .where(eq(events.id, created.id));
+
+      const response = await getEvent(created.id).expect(200);
+
+      expect(response.body.status).toBe('ended');
+
+      const [row] = await db.select().from(events).where(eq(events.id, created.id));
+      expect(row?.status).toBe('published');
+    });
+
+    it('keeps a past cancelled event as cancelled', async () => {
+      const { cookie } = await signUpOrganizer();
+      const created = await createDraft(cookie);
+
+      await db
+        .update(events)
+        .set({ status: 'cancelled', startDate: daysAgo(3), endDate: daysAgo(2) })
+        .where(eq(events.id, created.id));
+
+      const response = await getEvent(created.id).expect(200);
+
+      expect(response.body.status).toBe('cancelled');
     });
   });
 });
