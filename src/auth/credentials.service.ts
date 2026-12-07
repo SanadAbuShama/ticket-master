@@ -11,8 +11,17 @@ export class CredentialsService {
     private readonly passwordHasher: PasswordHasher,
   ) {}
 
-  async register(name: string, email: string, password: string, roles: Role[]): Promise<InternalUser> {
-    return this.usersRepository.create(email, { name, roles, passwordHash: await this.passwordHasher.hash(password) });
+  async register(
+    name: string,
+    email: string,
+    password: string,
+    roles: Role[],
+  ): Promise<InternalUser> {
+    return this.usersRepository.create(email, {
+      name,
+      roles,
+      passwordHash: await this.passwordHasher.hash(password),
+    });
   }
 
   async verify(email: string, password: string): Promise<InternalUser | null> {
@@ -24,7 +33,10 @@ export class CredentialsService {
     }
 
     if (this.passwordHasher.needsRehash(found.passwordHash)) {
-      await this.usersRepository.updatePasswordHash(found.user.id, await this.passwordHasher.hash(password));
+      await this.usersRepository.updatePasswordHash(
+        found.user.id,
+        await this.passwordHasher.hash(password),
+      );
     }
     return found.user;
   }

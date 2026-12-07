@@ -16,7 +16,16 @@ export class EventsRepository {
   ): Promise<InternalEvent> {
     const [createdEventRow] = await this.db
       .insert(events)
-      .values({ name, city, createdBy: organizerId, startDate, endDate, timezone, venue, description })
+      .values({
+        name,
+        city,
+        createdBy: organizerId,
+        startDate,
+        endDate,
+        timezone,
+        venue,
+        description,
+      })
       .returning({ id: events.id });
 
     if (!createdEventRow) {

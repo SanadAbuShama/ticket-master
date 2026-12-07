@@ -1,4 +1,10 @@
-import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import {
+  type ArgumentsHost,
+  Catch,
+  type ExceptionFilter,
+  HttpException,
+  Logger,
+} from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { AppError } from '../errors/app.error.js';
 import { codeByStatus, ErrorCode, messageByCode, statusByCode } from '../errors/error.codes.js';
@@ -16,14 +22,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     let status = 500;
 
-    let body: ErrorBody = { code: ErrorCode.INTERNAL_ERROR, message: messageByCode[ErrorCode.INTERNAL_ERROR] };
+    let body: ErrorBody = {
+      code: ErrorCode.INTERNAL_ERROR,
+      message: messageByCode[ErrorCode.INTERNAL_ERROR],
+    };
 
     if (exception instanceof AppError) {
       status = statusByCode[exception.code];
       body = { code: exception.code, message: exception.message, details: exception.details };
     } else if (exception instanceof HttpException) {
       status = exception.getStatus();
-      const code = codeByStatus[status] ?? (status < 500 ? ErrorCode.BAD_REQUEST : ErrorCode.INTERNAL_ERROR);
+      const code =
+        codeByStatus[status] ?? (status < 500 ? ErrorCode.BAD_REQUEST : ErrorCode.INTERNAL_ERROR);
 
       body = { code, message: messageByCode[code] };
     }

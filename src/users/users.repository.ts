@@ -62,10 +62,14 @@ export class UsersRepository {
     return userRow ? toUser(userRow) : null;
   }
 
-  async findCredentials(email: string): Promise<{ user: InternalUser; passwordHash: string | null } | null> {
+  async findCredentials(
+    email: string,
+  ): Promise<{ user: InternalUser; passwordHash: string | null } | null> {
     const userRow = await this.findRow(email);
 
-    return userRow?.status === 'active' ? { user: toUser(userRow), passwordHash: userRow.passwordHash } : null;
+    return userRow?.status === 'active'
+      ? { user: toUser(userRow), passwordHash: userRow.passwordHash }
+      : null;
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
