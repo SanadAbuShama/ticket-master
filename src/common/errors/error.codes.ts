@@ -9,6 +9,7 @@ export const ErrorCode = {
   BAD_REQUEST: 'BAD_REQUEST',
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  EVENT_NOT_EDITABLE: 'EVENT_NOT_EDITABLE',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -24,6 +25,7 @@ export const statusByCode: Record<ErrorCode, number> = {
   SERVICE_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
   TOO_MANY_REQUESTS: 429,
+  EVENT_NOT_EDITABLE: 409,
 };
 
 export const codeByStatus: Partial<Record<number, ErrorCode>> = {
@@ -46,4 +48,5 @@ export const messageByCode: Record<ErrorCode, string> = {
   TOO_MANY_REQUESTS: 'Too many requests. Please try again later.',
   SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Please try again shortly.',
   INTERNAL_ERROR: 'Something went wrong. Please try again.',
+  EVENT_NOT_EDITABLE: 'This Event cannot be edited',
 };

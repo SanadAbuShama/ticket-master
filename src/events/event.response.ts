@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EVENT_STATUS } from './event.constants.js';
-import { isoDateTimeString } from '../common/schemas/date.schem.js';
+import { isoDateTimeString } from '../common/schemas/date.schema.js';
 
 export const organizerSchema = z.object({
   id: z.uuid(),

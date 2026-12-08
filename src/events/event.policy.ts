@@ -18,4 +18,8 @@ export class EventPolicy {
 
     return !!user && (hasAnyRoles(user, ['admin']) || user.id === event.organizer.id);
   }
+
+  edit(user: InternalUser | null, event: InternalEvent): boolean {
+    return !!user && (hasAnyRoles(user, ['admin']) || user.id === event.organizer.id);
+  }
 }

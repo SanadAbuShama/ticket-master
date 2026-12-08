@@ -62,6 +62,11 @@ describe('Events (e2e)', () => {
     return cookie ? req.set('Cookie', cookie) : req;
   };
 
+  const editEvent = (id: string, cookie?: string[]) => {
+    const req = request(app.getHttpServer()).patch(`/api/v1/events/${id}`);
+    return cookie ? req.set('Cookie', cookie) : req;
+  };
+
   beforeAll(async () => {
     app = await createTestApp();
     db = app.get(getDrizzleToken());
@@ -313,6 +318,146 @@ describe('Events (e2e)', () => {
       const response = await getEvent(created.id).expect(200);
 
       expect(response.body.status).toBe('cancelled');
+    });
+  });
+
+  describe('PATCH /api/v1/events/:id', () => {
+    it('lets the owner rename their draft, and leaves other events alone', async () => {
+      const { cookie: omarCookie } = await signUpOrganizer();
+      const { cookie: linaCookie } = await signUpOrganizer({
+        name: 'Lina',
+        email: 'lina@mail.com',
+      });
+      const omarEvent = await createDraft(omarCookie);
+      const linaEvent = await createDraft(linaCookie);
+
+      const response = await editEvent(omarEvent.id, omarCookie)
+        .send({ name: 'Renamed Summit' })
+        .expect(200);
+
+      expect(response.body).toEqual({ ...omarEvent, name: 'Renamed Summit' });
+
+      const [linaEventInDb] = await db.select().from(events).where(eq(events.id, linaEvent.id));
+      expect(linaEventInDb?.name).toBe('Palestine Tech Summit');
+    });
+
+    it('lets an admin edit an event they do not own', async () => {
+      const { cookie: organizerCookie } = await signUpOrganizer();
+      const event = await createDraft(organizerCookie);
+      const { cookie: adminCookie } = await signUpAdmin();
+
+      const response = await editEvent(event.id, adminCookie)
+        .send({ name: 'Fixed by an admin' })
+        .expect(200);
+
+      expect(response.body.name).toBe('Fixed by an admin');
+      expect(response.body.organizer).toEqual(event.organizer);
+    });
+
+    it('rejects an end date before the stored start date', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createDraft(cookie);
+
+      const response = await editEvent(event.id, cookie)
+        .send({ endDate: daysFromNow(29).toISOString() })
+        .expect(400);
+
+      expect(response.body.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(invalidFields(response.body)).toEqual(['endDate']);
+
+      const [row] = await db.select().from(events).where(eq(events.id, event.id));
+      expect(row?.endDate.toISOString()).toBe(event.endDate);
+    });
+
+    it('rejects an empty body', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createDraft(cookie);
+
+      const response = await editEvent(event.id, cookie).send({}).expect(400);
+
+      expect(response.body.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+    });
+
+    it("hides another organizer's draft with a 404", async () => {
+      const { cookie: ownerCookie } = await signUpOrganizer();
+      const draft = await createDraft(ownerCookie);
+      const { cookie: strangerCookie } = await signUpOrganizer({
+        name: 'Lina',
+        email: 'lina@mail.com',
+      });
+
+      const response = await editEvent(draft.id, strangerCookie)
+        .send({ name: 'Hijacked' })
+        .expect(404);
+
+      expect(response.body.error.code).toBe(ErrorCode.NOT_FOUND);
+    });
+
+    it('hides a draft even when the body is invalid (permission is checked first)', async () => {
+      const { cookie: ownerCookie } = await signUpOrganizer();
+      const draft = await createDraft(ownerCookie);
+      const { cookie: strangerCookie } = await signUpOrganizer({
+        name: 'Lina',
+        email: 'lina@mail.com',
+      });
+
+      // End before the stored start: invalid, but a stranger must not learn that.
+      const response = await editEvent(draft.id, strangerCookie)
+        .send({ endDate: daysFromNow(1).toISOString() })
+        .expect(404);
+
+      expect(response.body.error.code).toBe(ErrorCode.NOT_FOUND);
+    });
+
+    it("forbids editing another organizer's published event", async () => {
+      const { cookie: ownerCookie } = await signUpOrganizer();
+      const event = await createDraft(ownerCookie);
+      await setStatus(event.id, 'published');
+      const { cookie: strangerCookie } = await signUpOrganizer({
+        name: 'Lina',
+        email: 'lina@mail.com',
+      });
+
+      const response = await editEvent(event.id, strangerCookie)
+        .send({ name: 'Hijacked' })
+        .expect(403);
+
+      expect(response.body.error.code).toBe(ErrorCode.FORBIDDEN);
+
+      const [row] = await db.select().from(events).where(eq(events.id, event.id));
+      expect(row?.name).toBe('Palestine Tech Summit');
+    });
+
+    it('refuses to edit a cancelled event', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createDraft(cookie);
+      await setStatus(event.id, 'cancelled');
+
+      const response = await editEvent(event.id, cookie).send({ name: 'Too late' }).expect(409);
+
+      expect(response.body.error.code).toBe(ErrorCode.EVENT_NOT_EDITABLE);
+    });
+
+    it('refuses to edit an event that has ended', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createDraft(cookie);
+      await db
+        .update(events)
+        .set({ status: 'published', startDate: daysAgo(3), endDate: daysAgo(2) })
+        .where(eq(events.id, event.id));
+
+      const response = await editEvent(event.id, cookie).send({ name: 'Too late' }).expect(409);
+
+      expect(response.body.error.code).toBe(ErrorCode.EVENT_NOT_EDITABLE);
+    });
+
+    it('rejects a request without a session', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createDraft(cookie);
+
+      const response = await editEvent(event.id).send({ name: 'Anonymous' }).expect(401);
+
+      expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
     });
   });
 });

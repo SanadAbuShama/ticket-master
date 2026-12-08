@@ -1,5 +1,5 @@
 import { Can } from '@nestjs/authorization';
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { EventPolicy } from './event.policy.js';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { type EventResponse, eventResponseSchema } from './event.response.js';
@@ -8,6 +8,8 @@ import { ErrorCode } from '../common/errors/error.codes.js';
 import {
   type CreateEventRequest,
   createEventRequestSchema,
+  type EditEventRequest,
+  editEventRequestSchema,
   type EventParams,
   eventParamsSchema,
 } from './event.request.js';
@@ -52,5 +54,24 @@ export class EventsController {
     const event = await this.eventsService.getById(id, user);
 
     return toEventResponse(event);
+  }
+
+  @Can.Anyone()
+  @ApiOkResponse({
+    description: 'The updated event',
+    standardSchema: eventResponseSchema,
+  })
+  @ApiErrorResponse(ErrorCode.VALIDATION_FAILED)
+  @ApiErrorResponse(ErrorCode.NOT_FOUND)
+  @ApiErrorResponse(ErrorCode.FORBIDDEN)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_EDITABLE)
+  @ApiSessionRequired()
+  @Patch(':id')
+  async editEvent(
+    @CurrentUser() user: InternalUser,
+    @Body({ schema: editEventRequestSchema }) body: EditEventRequest,
+    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+  ): Promise<EventResponse> {
+    return toEventResponse(await this.eventsService.edit(id, user, body));
   }
 }
