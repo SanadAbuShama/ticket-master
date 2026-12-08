@@ -4,7 +4,7 @@ import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { users } from '../database/schema/users.js';
 import { eq } from 'drizzle-orm';
 import { events } from '../database/schema/events.js';
-import type { CreateEventInput, InternalEvent } from './event.types.js';
+import type { CreateEventInput, EditEventInput, InternalEvent } from './event.types.js';
 
 @Injectable()
 export class EventsRepository {
@@ -32,6 +32,7 @@ export class EventsRepository {
       throw new Error('Insert returned no row');
     }
 
+    // Find by id handles the organizer join on the event
     const createdEvent = await this.findById(createdEventRow.id);
 
     if (!createdEvent) {
@@ -39,6 +40,37 @@ export class EventsRepository {
     }
 
     return createdEvent;
+  }
+
+  async edit(
+    eventId: string,
+    { name, city, timezone, venue, startDate, endDate, description }: EditEventInput,
+  ): Promise<InternalEvent> {
+    const [updatedEventRow] = await this.db
+      .update(events)
+      .set({
+        name,
+        city,
+        startDate,
+        endDate,
+        timezone,
+        venue,
+        description,
+      })
+      .where(eq(events.id, eventId))
+      .returning({ id: events.id });
+
+    if (!updatedEventRow) {
+      throw new Error('Update returned no row');
+    }
+
+    const updatedEvent = await this.findById(updatedEventRow.id);
+
+    if (!updatedEvent) {
+      throw new Error('Event not found right after update');
+    }
+
+    return updatedEvent;
   }
 
   async findById(id: string): Promise<InternalEvent | null> {
