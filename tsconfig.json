@@ -19,6 +19,7 @@
     "skipLibCheck": true,
     "strict": true,
     "strictPropertyInitialization": false,
+    "noUncheckedIndexedAccess": true,
     "types": ["vitest/globals", "node"]
   }
 }

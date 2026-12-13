@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm';
 import { check, pgEnum, text, timestamp, uuid, varchar, snakeCase } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
 import { EVENT_STATUS } from '../../events/event.constants.js';
+import { SUPPORTED_CURRENCIES } from '../../common/enums/currencies.js';
 
 export const eventStatus = pgEnum('event_status', EVENT_STATUS);
+export const eventCurrency = pgEnum('event_currency', SUPPORTED_CURRENCIES);
 
 export const events = snakeCase.table(
   'events',
@@ -15,6 +17,7 @@ export const events = snakeCase.table(
     description: text(),
     city: varchar().notNull(),
     timezone: varchar('timezone').notNull(),
+    currency: eventCurrency().notNull().default('ILS'),
     createdBy: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),

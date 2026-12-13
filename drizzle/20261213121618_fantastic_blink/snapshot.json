@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9a6d6306-ce26-4548-999e-1dd2eb72b5d2",
+  "prevIds": [
+    "965a2ea8-5031-4403-aad3-4d67a598d6e8"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "currency"
+      ],
+      "writes": [
+        "s|colprop|public.events.currency.default"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.currency",
+        "n|enum|public.event_currency"
+      ],
+      "sqlHash": "a2170a937c12a783"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"events\",\"currency\"]",
+      "set": {
+        "default": "'ILS'"
+      }
+    }
+  ]
+}

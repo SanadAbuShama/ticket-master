@@ -1,0 +1,1 @@
+ALTER TABLE "events" ALTER COLUMN "currency" SET DEFAULT 'ILS'::"event_currency";

@@ -23,6 +23,7 @@ const validEvent = (overrides: Record<string, unknown> = {}) => ({
     timezone: 'Asia/Hebron',
     startDate: daysFromNow(30).toISOString(),
     endDate: daysFromNow(31).toISOString(),
+    currency: 'ILS',
   } satisfies CreateEventBody),
   ...overrides,
 });
@@ -118,6 +119,7 @@ describe('Events (e2e)', () => {
         venue: 'Ramallah Cultural Palace',
         city: 'Ramallah',
         timezone: 'Asia/Hebron',
+        currency: 'ILS',
         startDate,
         endDate,
         status: 'draft',
@@ -458,6 +460,34 @@ describe('Events (e2e)', () => {
       const response = await editEvent(event.id).send({ name: 'Anonymous' }).expect(401);
 
       expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
+    });
+
+    it('rejects moving the start before a ticket type stops selling', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createDraft(cookie);
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/events/${event.id}/ticket-types`)
+        .set('Cookie', cookie)
+        .send({
+          title: 'General admission',
+          price: 5000,
+          capacity: 200,
+          perOrderLimit: 6,
+          salesStart: daysFromNow(1).toISOString(),
+          salesEnd: daysFromNow(29).toISOString(),
+        })
+        .expect(201);
+
+      const response = await editEvent(event.id, cookie)
+        .send({ startDate: daysFromNow(20).toISOString() })
+        .expect(400);
+
+      expect(response.body.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+      expect(invalidFields(response.body)).toEqual(['startDate']);
+
+      const [row] = await db.select().from(events).where(eq(events.id, event.id));
+      expect(row?.startDate.toISOString()).toBe(event.startDate);
     });
   });
 });
