@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isoDateTimeInput } from '../common/schemas/date.schema.js';
+import { SUPPORTED_CURRENCIES } from '../common/enums/currencies.js';
 
 const endAfterStart = (e: { startDate?: Date; endDate?: Date }) =>
   !e.startDate || !e.endDate || e.endDate > e.startDate;
@@ -11,6 +12,7 @@ const eventFieldsSchema = z.object({
   venue: z.string().trim().min(1).max(200),
   description: z.string().trim().max(5000).optional(),
   city: z.string().trim().min(1).max(200),
+  currency: z.enum(SUPPORTED_CURRENCIES),
   timezone: z.string().refine((value) => Intl.supportedValuesOf('timeZone').includes(value), {
     message: 'Must be a valid IANA time zone, like Asia/Hebron.',
   }),
@@ -23,8 +25,11 @@ const eventFieldsSchema = z.object({
 export const createEventRequestSchema = eventFieldsSchema.refine(endAfterStart, endAfterStartError);
 
 export const editEventRequestSchema = eventFieldsSchema
+  .omit({ currency: true })
   .partial()
-  .refine((body) => Object.keys(body).length > 0, { message: 'Send at least one field to change.' })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    message: 'Send at least one field to change.',
+  })
   .refine(endAfterStart, endAfterStartError);
 
 export type CreateEventRequest = z.infer<typeof createEventRequestSchema>;

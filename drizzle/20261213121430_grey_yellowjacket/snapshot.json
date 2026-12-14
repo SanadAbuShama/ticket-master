@@ -1,0 +1,176 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "965a2ea8-5031-4403-aad3-4d67a598d6e8",
+  "prevIds": [
+    "42324ac8-d161-436c-96ac-e6c199336fbc"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "event_currency"
+      ],
+      "writes": [
+        "s|enum|public.event_currency",
+        "n|enum|public.event_currency",
+        "e|enum|public.event_currency",
+        "n|type|public.event_currency"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_types",
+        "sale_start"
+      ],
+      "writes": [
+        "s|col|public.ticket_types.sale_start",
+        "n|col|public.ticket_types.sale_start",
+        "s|col|public.ticket_types.sales_start",
+        "n|col|public.ticket_types.sales_start"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_types",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_types",
+        "sale_end"
+      ],
+      "writes": [
+        "s|col|public.ticket_types.sale_end",
+        "n|col|public.ticket_types.sale_end",
+        "s|col|public.ticket_types.sales_end",
+        "n|col|public.ticket_types.sales_end"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_types",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.events.currency",
+        "n|col|public.events.currency",
+        "e|col|public.events.currency"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|enum|public.event_currency"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_types",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.ticket_types.currency",
+        "n|col|public.ticket_types.currency",
+        "e|col|public.ticket_types.currency"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_types",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_types"
+      ],
+      "writes": [
+        "s|ck|public.ticket_types.chk_ticket_types_sale_end_after_start"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_types",
+        "n|sch|public",
+        "n|col|public.ticket_types.sales_end",
+        "n|col|public.ticket_types.sales_start"
+      ],
+      "sqlHash": "8390034977c96948"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"ticket_types\",\"sale_start\"]",
+      "set": {
+        "name": "sales_start"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"ticket_types\",\"sale_end\"]",
+      "set": {
+        "name": "sales_end"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "event_currency",
+        "values": [
+          "USD",
+          "ILS"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "currency",
+        "type": "event_currency",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_types\",\"currency\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ticket_types\",\"chk_ticket_types_sale_end_after_start\"]",
+      "set": {
+        "value": "\"sales_end\" > \"sales_start\""
+      }
+    }
+  ]
+}

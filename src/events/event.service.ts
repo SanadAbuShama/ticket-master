@@ -7,13 +7,36 @@ import type { InternalUser } from '../users/user.types.js';
 import { AppError } from '../common/errors/app.error.js';
 import { ErrorCode } from '../common/errors/error.codes.js';
 import { effectiveStatus } from './event.status.js';
+import { TicketTypesRepository } from './ticket-types/ticket-type.repository.js';
 
 @Injectable()
 export class EventsService {
   constructor(
     private readonly eventsRepository: EventsRepository,
+    private readonly ticketTypesRepository: TicketTypesRepository,
     private readonly authorization: AuthorizationService,
   ) {}
+
+  async getEditableEvent(eventId: string, user: InternalUser): Promise<InternalEvent> {
+    const event = await this.eventsRepository.findById(eventId);
+
+    const canViewEvent =
+      !!event && (await this.authorization.can(EventPolicy, 'view', user, event));
+
+    if (!event || !canViewEvent) throw new AppError(ErrorCode.NOT_FOUND);
+
+    const canEditEvent = await this.authorization.can(EventPolicy, 'edit', user, event);
+
+    if (!canEditEvent) throw new AppError(ErrorCode.FORBIDDEN);
+
+    const eventStatus = effectiveStatus(event);
+
+    if (eventStatus === 'cancelled' || eventStatus === 'ended') {
+      throw new AppError(ErrorCode.EVENT_NOT_EDITABLE);
+    }
+
+    return event;
+  }
 
   async create(organizerId: string, input: CreateEventInput): Promise<InternalEvent> {
     const createdEvent = await this.eventsRepository.create(organizerId, input);
@@ -49,6 +72,19 @@ export class EventsService {
       throw new AppError(ErrorCode.VALIDATION_FAILED, undefined, [
         { field: 'endDate', message: 'Must be after the start date.' },
       ]);
+    }
+
+    if (input.startDate) {
+      const latestSalesEnd = await this.ticketTypesRepository.findLatestSalesEnd(eventId);
+
+      if (latestSalesEnd && startDate < latestSalesEnd) {
+        throw new AppError(ErrorCode.VALIDATION_FAILED, undefined, [
+          {
+            field: 'startDate',
+            message: 'Some ticket types are on sale after this time; change their sales end first.',
+          },
+        ]);
+      }
     }
 
     return await this.eventsRepository.edit(eventId, input);

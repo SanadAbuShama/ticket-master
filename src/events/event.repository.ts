@@ -12,7 +12,7 @@ export class EventsRepository {
 
   async create(
     organizerId: string,
-    { name, city, timezone, venue, startDate, endDate, description }: CreateEventInput,
+    { name, city, timezone, venue, startDate, endDate, description, currency }: CreateEventInput,
   ): Promise<InternalEvent> {
     const [createdEventRow] = await this.db
       .insert(events)
@@ -21,6 +21,7 @@ export class EventsRepository {
         city,
         createdBy: organizerId,
         startDate,
+        currency,
         endDate,
         timezone,
         venue,

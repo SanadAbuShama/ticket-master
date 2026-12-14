@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EVENT_STATUS } from './event.constants.js';
 import { isoDateTimeString } from '../common/schemas/date.schema.js';
+import { SUPPORTED_CURRENCIES } from '../common/enums/currencies.js';
 
 export const organizerSchema = z.object({
   id: z.uuid(),
@@ -14,6 +15,7 @@ export const eventResponseSchema = z.object({
   venue: z.string(),
   city: z.string(),
   timezone: z.string(),
+  currency: z.enum(SUPPORTED_CURRENCIES),
   startDate: isoDateTimeString,
   endDate: isoDateTimeString,
   status: z.enum(EVENT_STATUS),

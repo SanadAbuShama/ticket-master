@@ -9,6 +9,7 @@ export const toEventResponse = (event: InternalEvent): EventResponse => ({
   venue: event.venue,
   city: event.city,
   timezone: event.timezone,
+  currency: event.currency,
   startDate: event.startDate.toISOString(),
   endDate: event.endDate.toISOString(),
   status: effectiveStatus(event),
