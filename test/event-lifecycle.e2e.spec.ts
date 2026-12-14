@@ -31,7 +31,7 @@ const validTicketType = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-describe('Publishing events (e2e)', () => {
+describe('Event lifecycle (e2e)', () => {
   let app: INestApplication;
   let db: NodePgDatabase;
 
@@ -91,6 +91,18 @@ describe('Publishing events (e2e)', () => {
   afterAll(async () => {
     await app?.close();
   });
+
+  const cancel = (eventId: string, cookie?: string[]) => {
+    const req = request(app.getHttpServer()).post(`/api/v1/events/${eventId}/cancel`);
+    return cookie ? req.set('Cookie', cookie) : req;
+  };
+
+  /** A published event, created and published through the API. */
+  const createPublishedEvent = async (cookie: string[]) => {
+    const event = await createPublishableDraft(cookie);
+    await publish(event.id, cookie).expect(200);
+    return event;
+  };
 
   // ── Tests ──────────────────────────────────────────────────────────────────
 
@@ -200,6 +212,109 @@ describe('Publishing events (e2e)', () => {
       const response = await publish(event.id).expect(401);
 
       expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
+    });
+  });
+
+  describe('POST /api/v1/events/:id/cancel', () => {
+    it('cancels a published event, which stays visible as cancelled', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(cookie);
+
+      const response = await cancel(event.id, cookie).expect(200);
+      expect(response.body).toEqual({ ...event, status: 'cancelled' });
+
+      // Ticket holders and visitors still need to see that it was cancelled.
+      const asGuest = await getEvent(event.id).expect(200);
+      expect(asGuest.body.status).toBe('cancelled');
+    });
+
+    it('makes a cancelled event impossible to edit or publish again', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(cookie);
+      await cancel(event.id, cookie).expect(200);
+
+      const edit = await request(app.getHttpServer())
+        .patch(`/api/v1/events/${event.id}`)
+        .set('Cookie', cookie)
+        .send({ name: 'Back on' })
+        .expect(409);
+      const republish = await publish(event.id, cookie).expect(409);
+
+      expect(edit.body.error.code).toBe(ErrorCode.EVENT_NOT_EDITABLE);
+      expect(republish.body.error.code).toBe(ErrorCode.EVENT_NOT_EDITABLE);
+      expect(await statusInDb(event.id)).toBe('cancelled');
+    });
+
+    it('refuses to cancel an event twice', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(cookie);
+      await cancel(event.id, cookie).expect(200);
+
+      const response = await cancel(event.id, cookie).expect(409);
+
+      expect(response.body.error.code).toBe(ErrorCode.EVENT_NOT_EDITABLE);
+    });
+
+    it('refuses to cancel a draft', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishableDraft(cookie);
+
+      const response = await cancel(event.id, cookie).expect(409);
+
+      expect(response.body.error.code).toBe(ErrorCode.EVENT_NOT_PUBLISHED);
+      expect(await statusInDb(event.id)).toBe('draft');
+    });
+
+    it('refuses to cancel an event that has ended', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(cookie);
+      // The API won't accept past dates, so move the event into the past directly.
+      await db
+        .update(events)
+        .set({ startDate: daysAgo(3), endDate: daysAgo(2) })
+        .where(eq(events.id, event.id));
+
+      const response = await cancel(event.id, cookie).expect(409);
+
+      expect(response.body.error.code).toBe(ErrorCode.EVENT_NOT_EDITABLE);
+      expect(await statusInDb(event.id)).toBe('published');
+    });
+
+    it("forbids cancelling another organizer's published event", async () => {
+      const { cookie: omarCookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(omarCookie);
+      const { cookie: linaCookie } = await signUpOrganizer({
+        name: 'Lina',
+        email: 'lina@mail.com',
+      });
+
+      const response = await cancel(event.id, linaCookie).expect(403);
+
+      expect(response.body.error.code).toBe(ErrorCode.FORBIDDEN);
+      expect(await statusInDb(event.id)).toBe('published');
+    });
+
+    it('lets only one of two simultaneous cancels succeed', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(cookie);
+
+      const [first, second] = await Promise.all([
+        cancel(event.id, cookie),
+        cancel(event.id, cookie),
+      ]);
+
+      expect([first.status, second.status]).toEqual(expect.arrayContaining([200, 409]));
+      expect(await statusInDb(event.id)).toBe('cancelled');
+    });
+
+    it('rejects a request without a session', async () => {
+      const { cookie } = await signUpOrganizer();
+      const event = await createPublishedEvent(cookie);
+
+      const response = await cancel(event.id).expect(401);
+
+      expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
+      expect(await statusInDb(event.id)).toBe('published');
     });
   });
 });

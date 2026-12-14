@@ -80,6 +80,7 @@ export class EventsController {
     description: 'The published event',
     standardSchema: eventResponseSchema,
   })
+  @ApiErrorResponse(ErrorCode.VALIDATION_FAILED)
   @ApiErrorResponse(ErrorCode.NOT_FOUND)
   @ApiErrorResponse(ErrorCode.FORBIDDEN)
   @ApiErrorResponse(ErrorCode.EVENT_NOT_EDITABLE)
@@ -94,5 +95,25 @@ export class EventsController {
     @Param({ schema: eventParamsSchema }) { id }: EventParams,
   ): Promise<EventResponse> {
     return toEventResponse(await this.eventsService.publish(id, user));
+  }
+
+  @Can.Anyone()
+  @ApiOkResponse({
+    description: 'The cancelled event',
+    standardSchema: eventResponseSchema,
+  })
+  @ApiErrorResponse(ErrorCode.VALIDATION_FAILED)
+  @ApiErrorResponse(ErrorCode.NOT_FOUND)
+  @ApiErrorResponse(ErrorCode.FORBIDDEN)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_EDITABLE)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_PUBLISHED)
+  @ApiSessionRequired()
+  @HttpCode(200)
+  @Post(':id/cancel')
+  async cancelEvent(
+    @CurrentUser() user: InternalUser,
+    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+  ): Promise<EventResponse> {
+    return toEventResponse(await this.eventsService.cancel(id, user));
   }
 }

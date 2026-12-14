@@ -13,6 +13,7 @@ export const ErrorCode = {
   EVENT_ALREADY_PUBLISHED: 'EVENT_ALREADY_PUBLISHED',
   EVENT_ALREADY_STARTED: 'EVENT_ALREADY_STARTED',
   EVENT_HAS_NO_TICKET_TYPES: 'EVENT_HAS_NO_TICKET_TYPES',
+  EVENT_NOT_PUBLISHED: 'EVENT_NOT_PUBLISHED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -32,6 +33,7 @@ export const statusByCode: Record<ErrorCode, number> = {
   EVENT_ALREADY_PUBLISHED: 409,
   EVENT_ALREADY_STARTED: 409,
   EVENT_HAS_NO_TICKET_TYPES: 409,
+  EVENT_NOT_PUBLISHED: 409,
 };
 
 export const codeByStatus: Partial<Record<number, ErrorCode>> = {
@@ -58,4 +60,5 @@ export const messageByCode: Record<ErrorCode, string> = {
   EVENT_ALREADY_PUBLISHED: 'This event was already published',
   EVENT_ALREADY_STARTED: 'This event has already started',
   EVENT_HAS_NO_TICKET_TYPES: 'This event does not have any tickets',
+  EVENT_NOT_PUBLISHED: 'This event is not currently published',
 };

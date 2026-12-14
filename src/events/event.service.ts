@@ -112,6 +112,20 @@ export class EventsService {
     return published;
   }
 
+  async cancel(eventId: string, user: InternalUser): Promise<InternalEvent> {
+    const event = await this.getEditableEvent(eventId, user);
+
+    if (!canTransition(effectiveStatus(event), 'cancelled')) {
+      throw new AppError(ErrorCode.EVENT_NOT_PUBLISHED);
+    }
+
+    const cancelled = await this.eventsRepository.changeStatus(eventId, 'published', 'cancelled');
+
+    if (!cancelled) throw new AppError(ErrorCode.EVENT_NOT_EDITABLE);
+
+    return cancelled;
+  }
+
   async getById(eventId: string, user: InternalUser | null): Promise<InternalEvent> {
     const event = await this.eventsRepository.findById(eventId);
 
