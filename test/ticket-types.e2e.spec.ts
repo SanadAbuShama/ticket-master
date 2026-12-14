@@ -35,14 +35,14 @@ const validTicketType = (overrides: Record<string, unknown> = {}) => ({
 const invalidFields = (body: { error: { details: ErrorDetail[] } }) =>
   body.error.details.map((detail) => detail.field);
 
+const withCookie = (req: request.Test, cookie?: string[]) =>
+  cookie ? req.set('Cookie', cookie) : req;
+
 describe('Ticket types (e2e)', () => {
   let app: INestApplication;
   let db: NodePgDatabase;
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-
-  const withCookie = (req: request.Test, cookie?: string[]) =>
-    cookie ? req.set('Cookie', cookie) : req;
 
   const postTicketType = (eventId: string, cookie?: string[]) =>
     withCookie(request(app.getHttpServer()).post(`/api/v1/events/${eventId}/ticket-types`), cookie);

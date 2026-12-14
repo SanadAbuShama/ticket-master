@@ -10,6 +10,9 @@ export const ErrorCode = {
   TOO_MANY_REQUESTS: 'TOO_MANY_REQUESTS',
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   EVENT_NOT_EDITABLE: 'EVENT_NOT_EDITABLE',
+  EVENT_ALREADY_PUBLISHED: 'EVENT_ALREADY_PUBLISHED',
+  EVENT_ALREADY_STARTED: 'EVENT_ALREADY_STARTED',
+  EVENT_HAS_NO_TICKET_TYPES: 'EVENT_HAS_NO_TICKET_TYPES',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -26,6 +29,9 @@ export const statusByCode: Record<ErrorCode, number> = {
   INTERNAL_ERROR: 500,
   TOO_MANY_REQUESTS: 429,
   EVENT_NOT_EDITABLE: 409,
+  EVENT_ALREADY_PUBLISHED: 409,
+  EVENT_ALREADY_STARTED: 409,
+  EVENT_HAS_NO_TICKET_TYPES: 409,
 };
 
 export const codeByStatus: Partial<Record<number, ErrorCode>> = {
@@ -49,4 +55,7 @@ export const messageByCode: Record<ErrorCode, string> = {
   SERVICE_UNAVAILABLE: 'The service is temporarily unavailable. Please try again shortly.',
   INTERNAL_ERROR: 'Something went wrong. Please try again.',
   EVENT_NOT_EDITABLE: 'This Event cannot be edited',
+  EVENT_ALREADY_PUBLISHED: 'This event was already published',
+  EVENT_ALREADY_STARTED: 'This event has already started',
+  EVENT_HAS_NO_TICKET_TYPES: 'This event does not have any tickets',
 };
