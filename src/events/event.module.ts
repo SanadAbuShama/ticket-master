@@ -6,9 +6,10 @@ import { EventsRepository } from './event.repository.js';
 import { TicketTypesController } from './ticket-types/ticket-type.controller.js';
 import { TicketTypesRepository } from './ticket-types/ticket-type.repository.js';
 import { TicketTypesService } from './ticket-types/ticket-type.service.js';
+import { MeEventsController } from './me-event.controller.js';
 
 @Module({
-  controllers: [EventsController, TicketTypesController],
+  controllers: [EventsController, TicketTypesController, MeEventsController],
   providers: [
     EventPolicy,
     EventsService,

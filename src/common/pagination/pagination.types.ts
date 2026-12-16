@@ -10,6 +10,8 @@ export const paginationQuerySchema = z.object({
 
 export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
 
+export type PageResult<T> = { items: T[]; total: number };
+
 export const paginationMetaSchema = z.object({
   page: z.number().int(),
   pageSize: z.number().int(),

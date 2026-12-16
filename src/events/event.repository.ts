@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { users } from '../database/schema/users.js';
-import { and, eq } from 'drizzle-orm';
-import { events } from '../database/schema/events.js';
-import type { CreateEventInput, EditEventInput, InternalEvent } from './event.types.js';
+import { and, desc, eq } from 'drizzle-orm';
+import { events } from '../database/schema/index.js';
+import type { CreateEventInput, EditEventInput, EventRow, InternalEvent } from './event.types.js';
 import type { EventStatus } from './event.status.js';
+import { toLimitOffset } from '../common/pagination/utils.js';
+import type { PageResult, PaginationQuery } from '../common/pagination/pagination.types.js';
 
 @Injectable()
 export class EventsRepository {
@@ -97,6 +99,28 @@ export class EventsRepository {
     }
 
     return updatedEvent;
+  }
+
+  async listByOrganizer(
+    organizerId: string,
+    pagination: PaginationQuery,
+  ): Promise<PageResult<EventRow>> {
+    const { limit, offset } = toLimitOffset(pagination);
+
+    const mine = eq(events.createdBy, organizerId);
+
+    const [eventsRows, total] = await Promise.all([
+      this.db
+        .select()
+        .from(events)
+        .where(mine)
+        .orderBy(desc(events.createdAt), desc(events.id))
+        .limit(limit)
+        .offset(offset),
+      this.db.$count(events, mine),
+    ]);
+
+    return { items: eventsRows, total };
   }
 
   async findById(id: string): Promise<InternalEvent | null> {

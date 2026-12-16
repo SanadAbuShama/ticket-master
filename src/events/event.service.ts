@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EventsRepository } from './event.repository.js';
-import type { CreateEventInput, EditEventInput, InternalEvent } from './event.types.js';
+import type { CreateEventInput, EditEventInput, EventRow, InternalEvent } from './event.types.js';
 import { AuthorizationService } from '@nestjs/authorization';
 import { EventPolicy } from './event.policy.js';
 import type { InternalUser } from '../users/user.types.js';
@@ -8,6 +8,7 @@ import { AppError } from '../common/errors/app.error.js';
 import { ErrorCode } from '../common/errors/error.codes.js';
 import { canTransition, effectiveStatus } from './event.status.js';
 import { TicketTypesRepository } from './ticket-types/ticket-type.repository.js';
+import type { PageResult, PaginationQuery } from '../common/pagination/pagination.types.js';
 
 @Injectable()
 export class EventsService {
@@ -124,6 +125,13 @@ export class EventsService {
     if (!cancelled) throw new AppError(ErrorCode.EVENT_NOT_EDITABLE);
 
     return cancelled;
+  }
+
+  async listOrganizerEvents(
+    organizer: InternalUser,
+    pagination: PaginationQuery,
+  ): Promise<PageResult<EventRow>> {
+    return await this.eventsRepository.listByOrganizer(organizer.id, pagination);
   }
 
   async getById(eventId: string, user: InternalUser | null): Promise<InternalEvent> {

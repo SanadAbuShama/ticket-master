@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { EVENT_STATUS } from './event.constants.js';
 import { isoDateTimeString } from '../common/schemas/date.schema.js';
 import { SUPPORTED_CURRENCIES } from '../common/enums/currencies.js';
+import { paginatedResponseOf } from '../common/pagination/pagination.types.js';
 
 export const organizerSchema = z.object({
   id: z.uuid(),
@@ -24,3 +25,9 @@ export const eventResponseSchema = z.object({
 });
 
 export type EventResponse = z.infer<typeof eventResponseSchema>;
+
+export const eventSummarySchema = eventResponseSchema.omit({ organizer: true });
+export type EventSummary = z.infer<typeof eventSummarySchema>;
+
+export const eventSummaryPageSchema = paginatedResponseOf(eventSummarySchema);
+export type EventSummaryPage = z.infer<typeof eventSummaryPageSchema>;
