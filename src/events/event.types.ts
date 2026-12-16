@@ -4,7 +4,15 @@ export type EventRow = typeof events.$inferSelect;
 
 export type CreateEventInput = Pick<
   typeof events.$inferInsert,
-  'name' | 'description' | 'venue' | 'city' | 'timezone' | 'startDate' | 'endDate' | 'currency'
+  | 'name'
+  | 'description'
+  | 'venue'
+  | 'city'
+  | 'timezone'
+  | 'startDate'
+  | 'endDate'
+  | 'currency'
+  | 'status'
 >;
 
 export type EditEventInput = Partial<CreateEventInput>;

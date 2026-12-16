@@ -6,7 +6,7 @@ import { EventPolicy } from './event.policy.js';
 import type { InternalUser } from '../users/user.types.js';
 import { AppError } from '../common/errors/app.error.js';
 import { ErrorCode } from '../common/errors/error.codes.js';
-import { effectiveStatus } from './event.status.js';
+import { canTransition, effectiveStatus } from './event.status.js';
 import { TicketTypesRepository } from './ticket-types/ticket-type.repository.js';
 
 @Injectable()
@@ -88,6 +88,42 @@ export class EventsService {
     }
 
     return await this.eventsRepository.edit(eventId, input);
+  }
+
+  async publish(eventId: string, user: InternalUser): Promise<InternalEvent> {
+    const event = await this.getEditableEvent(eventId, user);
+
+    if (!canTransition(effectiveStatus(event), 'published')) {
+      throw new AppError(ErrorCode.EVENT_ALREADY_PUBLISHED);
+    }
+
+    if (event.startDate <= new Date()) {
+      throw new AppError(ErrorCode.EVENT_ALREADY_STARTED);
+    }
+
+    if (!(await this.ticketTypesRepository.hasVisibleTicketTypes(eventId))) {
+      throw new AppError(ErrorCode.EVENT_HAS_NO_TICKET_TYPES);
+    }
+
+    const published = await this.eventsRepository.changeStatus(eventId, 'draft', 'published');
+
+    if (!published) throw new AppError(ErrorCode.EVENT_ALREADY_PUBLISHED);
+
+    return published;
+  }
+
+  async cancel(eventId: string, user: InternalUser): Promise<InternalEvent> {
+    const event = await this.getEditableEvent(eventId, user);
+
+    if (!canTransition(effectiveStatus(event), 'cancelled')) {
+      throw new AppError(ErrorCode.EVENT_NOT_PUBLISHED);
+    }
+
+    const cancelled = await this.eventsRepository.changeStatus(eventId, 'published', 'cancelled');
+
+    if (!cancelled) throw new AppError(ErrorCode.EVENT_NOT_EDITABLE);
+
+    return cancelled;
   }
 
   async getById(eventId: string, user: InternalUser | null): Promise<InternalEvent> {

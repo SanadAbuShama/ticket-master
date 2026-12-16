@@ -1,5 +1,5 @@
 import { Can } from '@nestjs/authorization';
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { EventPolicy } from './event.policy.js';
 import { ApiCreatedResponse, ApiOkResponse } from '@nestjs/swagger';
 import { type EventResponse, eventResponseSchema } from './event.response.js';
@@ -73,5 +73,47 @@ export class EventsController {
     @Param({ schema: eventParamsSchema }) { id }: EventParams,
   ): Promise<EventResponse> {
     return toEventResponse(await this.eventsService.edit(id, user, body));
+  }
+
+  @Can.Anyone()
+  @ApiOkResponse({
+    description: 'The published event',
+    standardSchema: eventResponseSchema,
+  })
+  @ApiErrorResponse(ErrorCode.VALIDATION_FAILED)
+  @ApiErrorResponse(ErrorCode.NOT_FOUND)
+  @ApiErrorResponse(ErrorCode.FORBIDDEN)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_EDITABLE)
+  @ApiErrorResponse(ErrorCode.EVENT_ALREADY_PUBLISHED)
+  @ApiErrorResponse(ErrorCode.EVENT_ALREADY_STARTED)
+  @ApiErrorResponse(ErrorCode.EVENT_HAS_NO_TICKET_TYPES)
+  @ApiSessionRequired()
+  @HttpCode(200)
+  @Post(':id/publish')
+  async publishEvent(
+    @CurrentUser() user: InternalUser,
+    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+  ): Promise<EventResponse> {
+    return toEventResponse(await this.eventsService.publish(id, user));
+  }
+
+  @Can.Anyone()
+  @ApiOkResponse({
+    description: 'The cancelled event',
+    standardSchema: eventResponseSchema,
+  })
+  @ApiErrorResponse(ErrorCode.VALIDATION_FAILED)
+  @ApiErrorResponse(ErrorCode.NOT_FOUND)
+  @ApiErrorResponse(ErrorCode.FORBIDDEN)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_EDITABLE)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_PUBLISHED)
+  @ApiSessionRequired()
+  @HttpCode(200)
+  @Post(':id/cancel')
+  async cancelEvent(
+    @CurrentUser() user: InternalUser,
+    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+  ): Promise<EventResponse> {
+    return toEventResponse(await this.eventsService.cancel(id, user));
   }
 }

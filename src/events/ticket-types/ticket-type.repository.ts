@@ -81,6 +81,16 @@ export class TicketTypesRepository {
       .orderBy(asc(ticketTypes.createdAt));
   }
 
+  async hasVisibleTicketTypes(eventId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select()
+      .from(ticketTypes)
+      .where(and(eq(ticketTypes.eventId, eventId), eq(ticketTypes.status, 'visible')))
+      .limit(1);
+
+    return !!row;
+  }
+
   async findById(eventId: string, id: string): Promise<TicketTypeRow | null> {
     const [ticketTypeRow] = await this.db
       .select()
