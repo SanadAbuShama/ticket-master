@@ -4,9 +4,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { sessions, users } from '../src/database/schema/index.js';
-import { ErrorCode, messageByCode } from '../src/common/errors/error.codes.js';
-import type { ErrorDetail } from '../src/common/errors/error.types.js';
+import { sessions, users } from '../src/database/index.js';
+import { ErrorCode, messageByCode, type ErrorDetail } from '../src/shared/index.js';
 import {
   cookiesOf,
   createTestApp,

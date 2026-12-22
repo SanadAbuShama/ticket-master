@@ -4,25 +4,12 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events } from '../src/database/schema/index.js';
-import { ErrorCode } from '../src/common/errors/error.codes.js';
-import { SUPPORTED_CURRENCIES } from '../src/common/enums/currencies.js';
-import { createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
-
-const validEvent = (name: string) => ({
-  name,
-  description: 'A day of talks and workshops.',
-  venue: 'Ramallah Cultural Palace',
-  city: 'Ramallah',
-  timezone: 'Asia/Hebron',
-  currency: SUPPORTED_CURRENCIES[0],
-  startDate: daysFromNow(30).toISOString(),
-  endDate: daysFromNow(31).toISOString(),
-});
+import { names, createTestApp, daysAgo, signUp, withCookie } from './helpers.js';
+import { validEvent } from './fixtures.js';
+import { events } from '../src/database/index.js';
+import { ErrorCode } from '../src/shared/index.js';
 
 const MINUTE_MS = 60 * 1000;
-
-const names = (body: { data: { name: string }[] }) => body.data.map((event) => event.name);
 
 describe('My events (e2e)', () => {
   let app: INestApplication;
@@ -33,10 +20,7 @@ describe('My events (e2e)', () => {
   const listMyEvents = (
     cookie?: string[],
     query: Record<string, string | number | undefined> = {},
-  ) => {
-    const req = request(app.getHttpServer()).get('/api/v1/me/events').query(query);
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
+  ) => withCookie(request(app.getHttpServer()).get('/api/v1/me/events').query(query), cookie);
 
   const signUpOrganizer = (overrides = {}) =>
     signUp(app, { name: 'Omar', email: 'omar@mail.com', role: 'organizer', ...overrides });
@@ -52,7 +36,7 @@ describe('My events (e2e)', () => {
       const response = await request(app.getHttpServer())
         .post('/api/v1/events')
         .set('Cookie', cookie)
-        .send(validEvent(`Event ${i}`))
+        .send(validEvent({ name: `Event ${i}` }))
         .expect(201);
       created.push(response.body);
     }
@@ -149,7 +133,7 @@ describe('My events (e2e)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/events')
         .set('Cookie', linaCookie)
-        .send(validEvent("Lina's event"))
+        .send(validEvent({ name: "Lina's event" }))
         .expect(201);
 
       const response = await listMyEvents(omarCookie).expect(200);

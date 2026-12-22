@@ -1,4 +1,4 @@
-import type { ticketTypes } from '../../database/schema/ticketTypes.js';
+import type { ticketTypes } from '../../database/index.js';
 
 export type TicketTypeRow = typeof ticketTypes.$inferSelect;
 

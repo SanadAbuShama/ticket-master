@@ -1,4 +1,4 @@
-import type { EVENT_STATUS } from './event.constants.js';
+import type { EVENT_STATUS } from './events.constants.js';
 import type { EventRow, InternalEvent } from './event.types.js';
 
 export type EventStatus = (typeof EVENT_STATUS)[number];

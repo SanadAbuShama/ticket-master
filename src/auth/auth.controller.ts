@@ -1,16 +1,15 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
-import { signInSchema, signUpSchema, type SignUpDto, type SignInDto } from './auth.dto.js';
+import { signInSchema, signUpSchema, type SignUpDto, type SignInDto } from './dto/index.js';
 import { CurrentUser, Public } from '@nestjs/authentication';
 import {
   type UserResponse,
   userResponseSchema,
   type InternalUser,
   toUserResponse,
-} from '../users/user.types.js';
+} from '../users/index.js';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse } from '@nestjs/swagger';
-import { ApiErrorResponse, ApiSessionRequired } from '../common/decorators/api.doc.decorators.js';
-import { ErrorCode } from '../common/errors/error.codes.js';
+import { ApiErrorResponse, ApiSessionRequired, ErrorCode } from '../shared/index.js';
 import { Can } from '@nestjs/authorization';
 
 @Controller('auth')

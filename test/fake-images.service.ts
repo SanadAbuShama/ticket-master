@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ImagesService } from '../src/images/images.service.js';
-import type { UploadSignature } from '../src/images/upload-signature.response.js';
+import { ImagesService, type UploadSignature } from '../src/images/index.js';
 
 export const FAKE_IMAGE_BASE_URL = 'https://images.test';
 

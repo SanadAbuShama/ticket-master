@@ -3,8 +3,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { appOptions, configureApp } from '../src/app.setup.js';
-import { userResponseSchema } from '../src/users/user.types.js';
-import { ImagesService } from '../src/images/images.service.js';
+import { userResponseSchema } from '../src/users/index.js';
+import { ImagesService } from '../src/images/index.js';
 import { FakeImagesService } from './fake-images.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -71,3 +71,11 @@ export async function signUp(app: INestApplication, overrides: SignUpBody = {}) 
     user: userResponseSchema.parse(response.body),
   };
 }
+
+export const invalidFields = (body: { error: { details: { field: string }[] } }) =>
+  body.error.details.map((detail) => detail.field);
+
+export const names = (body: { data: { name: string }[] }) => body.data.map((event) => event.name);
+
+export const withCookie = (req: request.Test, cookie?: string[]) =>
+  cookie ? req.set('Cookie', cookie) : req;

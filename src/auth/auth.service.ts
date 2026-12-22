@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { SignInDto, SignUpDto } from './auth.dto.js';
+import type { SignInDto, SignUpDto } from './dto/index.js';
 import { CredentialsService } from './credentials.service.js';
-import type { InternalUser, Role } from '../users/user.types.js';
+import type { InternalUser, Role } from '../users/index.js';
 import { SignInService } from '@nestjs/authentication';
-import { AppError } from '../common/errors/app.error.js';
-import { ErrorCode } from '../common/errors/error.codes.js';
+import { AppError, ErrorCode } from '../shared/index.js';
 
 @Injectable()
 export class AuthService {

@@ -5,40 +5,24 @@ import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events, users } from '../src/database/schema/index.js';
-import { ErrorCode, messageByCode } from '../src/common/errors/error.codes.js';
-import type { ErrorDetail } from '../src/common/errors/error.types.js';
-import { createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
-import type { createEventRequestSchema } from '../src/events/event.request.js';
-import type { z } from 'zod';
-
-type CreateEventBody = z.input<typeof createEventRequestSchema>;
-
-const validEvent = (overrides: Record<string, unknown> = {}) => ({
-  ...({
-    name: 'Palestine Tech Summit',
-    description: 'A day of talks and workshops.',
-    venue: 'Ramallah Cultural Palace',
-    city: 'Ramallah',
-    timezone: 'Asia/Hebron',
-    startDate: daysFromNow(30).toISOString(),
-    endDate: daysFromNow(31).toISOString(),
-    currency: 'ILS',
-  } satisfies CreateEventBody),
-  ...overrides,
-});
-
-const invalidFields = (body: { error: { details: ErrorDetail[] } }) =>
-  body.error.details.map((detail) => detail.field);
+import {
+  invalidFields,
+  createTestApp,
+  daysAgo,
+  daysFromNow,
+  signUp,
+  withCookie,
+} from './helpers.js';
+import { validEvent } from './fixtures.js';
+import { events, users } from '../src/database/index.js';
+import { ErrorCode, messageByCode } from '../src/shared/index.js';
 
 describe('Events (e2e)', () => {
   let app: INestApplication;
   let db: NodePgDatabase;
 
-  const createEvent = (cookie?: string[]) => {
-    const req = request(app.getHttpServer()).post('/api/v1/events');
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
+  const createEvent = (cookie?: string[]) =>
+    withCookie(request(app.getHttpServer()).post('/api/v1/events'), cookie);
 
   const signUpOrganizer = (overrides = {}) =>
     signUp(app, { name: 'Omar', email: 'omar@mail.com', role: 'organizer', ...overrides });
@@ -58,15 +42,11 @@ describe('Events (e2e)', () => {
   const setStatus = (id: string, status: 'published' | 'cancelled') =>
     db.update(events).set({ status }).where(eq(events.id, id));
 
-  const getEvent = (id: string, cookie?: string[]) => {
-    const req = request(app.getHttpServer()).get(`/api/v1/events/${id}`);
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
+  const getEvent = (id: string, cookie?: string[]) =>
+    withCookie(request(app.getHttpServer()).get(`/api/v1/events/${id}`), cookie);
 
-  const editEvent = (id: string, cookie?: string[]) => {
-    const req = request(app.getHttpServer()).patch(`/api/v1/events/${id}`);
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
+  const editEvent = (id: string, cookie?: string[]) =>
+    withCookie(request(app.getHttpServer()).patch(`/api/v1/events/${id}`), cookie);
 
   beforeAll(async () => {
     app = await createTestApp();

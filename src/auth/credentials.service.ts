@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
-import type { InternalUser, Role } from '../users/user.types.js';
-import { UsersRepository } from '../users/users.repository.js';
+import { type InternalUser, type Role, UsersRepository } from '../users/index.js';
 
 @Injectable()
 export class CredentialsService {

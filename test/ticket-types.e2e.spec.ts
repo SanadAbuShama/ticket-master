@@ -5,38 +5,10 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events, ticketTypes } from '../src/database/schema/index.js';
-import { ErrorCode } from '../src/common/errors/error.codes.js';
-import type { ErrorDetail } from '../src/common/errors/error.types.js';
-import { SUPPORTED_CURRENCIES } from '../src/common/enums/currencies.js';
-import { createTestApp, daysFromNow, signUp } from './helpers.js';
-
-const validEvent = () => ({
-  name: 'Palestine Tech Summit',
-  description: 'A day of talks and workshops.',
-  venue: 'Ramallah Cultural Palace',
-  city: 'Ramallah',
-  timezone: 'Asia/Hebron',
-  currency: SUPPORTED_CURRENCIES[0],
-  startDate: daysFromNow(30).toISOString(),
-  endDate: daysFromNow(31).toISOString(),
-});
-
-const validTicketType = (overrides: Record<string, unknown> = {}) => ({
-  title: 'General admission',
-  price: 5000,
-  capacity: 200,
-  perOrderLimit: 6,
-  salesStart: daysFromNow(1).toISOString(),
-  salesEnd: daysFromNow(29).toISOString(),
-  ...overrides,
-});
-
-const invalidFields = (body: { error: { details: ErrorDetail[] } }) =>
-  body.error.details.map((detail) => detail.field);
-
-const withCookie = (req: request.Test, cookie?: string[]) =>
-  cookie ? req.set('Cookie', cookie) : req;
+import { invalidFields, createTestApp, daysFromNow, signUp, withCookie } from './helpers.js';
+import { validEvent, validTicketType } from './fixtures.js';
+import { events, ticketTypes } from '../src/database/index.js';
+import { ErrorCode } from '../src/shared/index.js';
 
 describe('Ticket types (e2e)', () => {
   let app: INestApplication;
