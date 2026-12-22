@@ -4,6 +4,8 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { appOptions, configureApp } from '../src/app.setup.js';
 import { userResponseSchema } from '../src/users/user.types.js';
+import { ImagesService } from '../src/images/images.service.js';
+import { FakeImagesService } from './fake-images.service.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -11,7 +13,10 @@ export const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS
 export const daysAgo = (days: number) => daysFromNow(-days);
 
 export async function createTestApp(): Promise<INestApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(ImagesService)
+    .useClass(FakeImagesService)
+    .compile();
   const app = moduleRef.createNestApplication(appOptions);
   configureApp(app);
   await app.init();
@@ -28,7 +33,13 @@ export function findSessionCookie(setCookie: unknown): string | undefined {
   );
 }
 
-export const cookieValueOf = (cookie: string) => cookie.split(';')[0].split('=')[1];
+export function sessionTokenFrom(setCookie: unknown): string {
+  const token = findSessionCookie(setCookie)?.split(';')[0]?.split('=')[1];
+  if (!token) {
+    throw new Error('Expected the response to set a session cookie');
+  }
+  return token;
+}
 
 type SignUpBody = {
   name?: string;
@@ -37,8 +48,7 @@ type SignUpBody = {
   role?: 'attendee' | 'organizer';
 };
 
-/** The cookies from a response's Set-Cookie header (an array at runtime, whatever the types say). */
-function cookiesOf(response: { headers: Record<string, unknown> }): string[] {
+export function cookiesOf(response: { headers: Record<string, unknown> }): string[] {
   const header = response.headers['set-cookie'];
   if (
     !Array.isArray(header) ||

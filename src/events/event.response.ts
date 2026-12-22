@@ -9,6 +9,11 @@ export const organizerSchema = z.object({
   name: z.string(),
 });
 
+export const imagesSchema = z.object({
+  id: z.string(),
+  url: z.url(),
+});
+
 export const eventResponseSchema = z.object({
   id: z.uuid(),
   name: z.string(),
@@ -20,6 +25,7 @@ export const eventResponseSchema = z.object({
   startDate: isoDateTimeString,
   endDate: isoDateTimeString,
   status: z.enum(EVENT_STATUS),
+  images: z.array(imagesSchema),
   organizer: organizerSchema,
   createdAt: isoDateTimeString,
 });

@@ -123,6 +123,7 @@ describe('Events (e2e)', () => {
         startDate,
         endDate,
         status: 'draft',
+        images: [],
         organizer: { id: user.id, name: 'Omar' },
         createdAt: expect.any(String),
       });

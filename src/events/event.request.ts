@@ -2,6 +2,13 @@ import { z } from 'zod';
 import { isoDateTimeInput } from '../common/schemas/date.schema.js';
 import { SUPPORTED_CURRENCIES } from '../common/enums/currencies.js';
 
+const MAX_EVENT_IMAGES = 10;
+
+const imagesField = z
+  .array(z.string().trim().min(1).max(255))
+  .max(MAX_EVENT_IMAGES)
+  .refine((ids) => new Set(ids).size === ids.length, { message: 'Must not contain duplicates.' });
+
 const endAfterStart = (e: { startDate?: Date; endDate?: Date }) =>
   !e.startDate || !e.endDate || e.endDate > e.startDate;
 
@@ -26,6 +33,7 @@ export const createEventRequestSchema = eventFieldsSchema.refine(endAfterStart, 
 
 export const editEventRequestSchema = eventFieldsSchema
   .omit({ currency: true })
+  .extend({ images: imagesField })
   .partial()
   .refine((body) => Object.values(body).some((value) => value !== undefined), {
     message: 'Send at least one field to change.',

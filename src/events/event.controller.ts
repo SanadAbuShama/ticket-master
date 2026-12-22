@@ -21,13 +21,20 @@ import {
 import { EventsService } from './event.service.js';
 import { Authenticate, CurrentUser, Public } from '@nestjs/authentication';
 import type { InternalUser } from '../users/user.types.js';
-import { toEventResponse, toEventSummary } from './event.mapper.js';
 import { toPaginated } from '../common/pagination/utils.js';
 import { discoverEventsQuerySchema, type DiscoverEventsQuery } from './event.query.js';
+import {
+  uploadSignatureSchema,
+  type UploadSignature,
+} from '../images/upload-signature.response.js';
+import { EventPresenter } from './event.presenter.js';
 
 @Controller('events')
 export class EventsController {
-  constructor(private readonly eventsService: EventsService) {}
+  constructor(
+    private readonly eventsService: EventsService,
+    private readonly eventPresenter: EventPresenter,
+  ) {}
 
   @Can(EventPolicy, 'create')
   @ApiCreatedResponse({
@@ -42,7 +49,7 @@ export class EventsController {
     @CurrentUser() user: InternalUser,
     @Body({ schema: createEventRequestSchema }) body: CreateEventRequest,
   ): Promise<EventResponse> {
-    return toEventResponse(await this.eventsService.create(user.id, body));
+    return this.eventPresenter.toResponse(await this.eventsService.create(user.id, body));
   }
 
   @Authenticate({ optional: true })
@@ -60,7 +67,7 @@ export class EventsController {
   ): Promise<EventResponse> {
     const event = await this.eventsService.getById(id, user);
 
-    return toEventResponse(event);
+    return this.eventPresenter.toResponse(event);
   }
 
   @Public()
@@ -75,9 +82,11 @@ export class EventsController {
   ): Promise<EventSummaryPage> {
     const { items, total } = await this.eventsService.discoverEvents(query);
 
-    const eventSummaries = items.map((item) => toEventSummary(item));
-
-    return toPaginated(eventSummaries, query, total);
+    return toPaginated(
+      items.map((item) => this.eventPresenter.toSummary(item)),
+      query,
+      total,
+    );
   }
 
   @Can.Anyone()
@@ -96,7 +105,7 @@ export class EventsController {
     @Body({ schema: editEventRequestSchema }) body: EditEventRequest,
     @Param({ schema: eventParamsSchema }) { id }: EventParams,
   ): Promise<EventResponse> {
-    return toEventResponse(await this.eventsService.edit(id, user, body));
+    return this.eventPresenter.toResponse(await this.eventsService.edit(id, user, body));
   }
 
   @Can.Anyone()
@@ -118,7 +127,26 @@ export class EventsController {
     @CurrentUser() user: InternalUser,
     @Param({ schema: eventParamsSchema }) { id }: EventParams,
   ): Promise<EventResponse> {
-    return toEventResponse(await this.eventsService.publish(id, user));
+    return this.eventPresenter.toResponse(await this.eventsService.publish(id, user));
+  }
+
+  @Can.Anyone()
+  @ApiOkResponse({
+    description: 'A signature for one direct upload',
+    standardSchema: uploadSignatureSchema,
+  })
+  @ApiErrorResponse(ErrorCode.VALIDATION_FAILED)
+  @ApiErrorResponse(ErrorCode.NOT_FOUND)
+  @ApiErrorResponse(ErrorCode.FORBIDDEN)
+  @ApiErrorResponse(ErrorCode.EVENT_NOT_EDITABLE)
+  @ApiSessionRequired()
+  @HttpCode(200)
+  @Post(':id/images/upload-signature')
+  async signEventImageUpload(
+    @CurrentUser() user: InternalUser,
+    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+  ): Promise<UploadSignature> {
+    return this.eventsService.signImageUpload(id, user);
   }
 
   @Can.Anyone()
@@ -138,6 +166,6 @@ export class EventsController {
     @CurrentUser() user: InternalUser,
     @Param({ schema: eventParamsSchema }) { id }: EventParams,
   ): Promise<EventResponse> {
-    return toEventResponse(await this.eventsService.cancel(id, user));
+    return this.eventPresenter.toResponse(await this.eventsService.cancel(id, user));
   }
 }

@@ -10,6 +10,9 @@ import { canTransition, effectiveStatus } from './event.status.js';
 import { TicketTypesRepository } from './ticket-types/ticket-type.repository.js';
 import type { PageResult, PaginationQuery } from '../common/pagination/pagination.types.js';
 import type { DiscoverEventsQuery } from './event.query.js';
+import type { UploadSignature } from '../images/upload-signature.response.js';
+import { ImagesService } from '../images/images.service.js';
+import { eventImagesFolder } from './event-images.js';
 
 @Injectable()
 export class EventsService {
@@ -17,6 +20,7 @@ export class EventsService {
     private readonly eventsRepository: EventsRepository,
     private readonly ticketTypesRepository: TicketTypesRepository,
     private readonly authorization: AuthorizationService,
+    private readonly imagesService: ImagesService,
   ) {}
 
   async getEditableEvent(eventId: string, user: InternalUser): Promise<InternalEvent> {
@@ -47,25 +51,7 @@ export class EventsService {
   }
 
   async edit(eventId: string, user: InternalUser, input: EditEventInput): Promise<InternalEvent> {
-    const event = await this.eventsRepository.findById(eventId);
-
-    const canView = !!event && (await this.authorization.can(EventPolicy, 'view', user, event));
-
-    if (!event || !canView) {
-      throw new AppError(ErrorCode.NOT_FOUND);
-    }
-
-    const canEdit = await this.authorization.can(EventPolicy, 'edit', user, event);
-
-    if (!canEdit) {
-      throw new AppError(ErrorCode.FORBIDDEN);
-    }
-
-    const status = effectiveStatus(event);
-
-    if (status === 'cancelled' || status === 'ended') {
-      throw new AppError(ErrorCode.EVENT_NOT_EDITABLE);
-    }
+    const event = await this.getEditableEvent(eventId, user);
 
     const startDate = input.startDate ?? event.startDate;
     const endDate = input.endDate ?? event.endDate;
@@ -89,7 +75,17 @@ export class EventsService {
       }
     }
 
-    return await this.eventsRepository.edit(eventId, input);
+    if (input.images) {
+      const folder = eventImagesFolder(eventId);
+
+      if (!input.images.every((publicId) => this.imagesService.isInFolder(publicId, folder))) {
+        throw new AppError(ErrorCode.VALIDATION_FAILED, undefined, [
+          { field: 'images', message: "Every image must belong to this event's folder." },
+        ]);
+      }
+    }
+
+    return this.eventsRepository.edit(eventId, input);
   }
 
   async publish(eventId: string, user: InternalUser): Promise<InternalEvent> {
@@ -137,6 +133,11 @@ export class EventsService {
 
   async discoverEvents(query: DiscoverEventsQuery): Promise<PageResult<EventRow>> {
     return await this.eventsRepository.discover(query);
+  }
+
+  async signImageUpload(eventId: string, user: InternalUser): Promise<UploadSignature> {
+    const event = await this.getEditableEvent(eventId, user);
+    return this.imagesService.signUpload(eventImagesFolder(event.id));
   }
 
   async getById(eventId: string, user: InternalUser | null): Promise<InternalEvent> {

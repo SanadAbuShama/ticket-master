@@ -50,7 +50,7 @@ export class EventsRepository {
 
   async edit(
     eventId: string,
-    { name, city, timezone, venue, startDate, endDate, description }: EditEventInput,
+    { name, city, timezone, venue, startDate, endDate, description, images }: EditEventInput,
   ): Promise<InternalEvent> {
     const [updatedEventRow] = await this.db
       .update(events)
@@ -62,6 +62,7 @@ export class EventsRepository {
         timezone,
         venue,
         description,
+        images,
       })
       .where(eq(events.id, eventId))
       .returning({ id: events.id });
