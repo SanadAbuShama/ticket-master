@@ -15,7 +15,7 @@ export type CreateEventInput = Pick<
   | 'status'
 >;
 
-export type EditEventInput = Partial<CreateEventInput>;
+export type EditEventInput = Partial<CreateEventInput> & Pick<typeof events.$inferInsert, 'images'>;
 
 export type InternalEvent = EventRow & {
   organizer: { id: string; name: string };

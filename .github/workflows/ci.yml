@@ -30,6 +30,9 @@ jobs:
       NODE_ENV: test
       PORT: 3000
       DATABASE_URL: postgresql://admin:admin@localhost:5432/ticket_master_test
+      CLOUDINARY_CLOUD_NAME: test
+      CLOUDINARY_API_KEY: test
+      CLOUDINARY_API_SECRET: test
 
     steps:
       - name: Check out the code

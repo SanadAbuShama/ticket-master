@@ -7,7 +7,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { sessions, users } from '../src/database/schema/index.js';
 import { ErrorCode, messageByCode } from '../src/common/errors/error.codes.js';
 import type { ErrorDetail } from '../src/common/errors/error.types.js';
-import { cookieValueOf, createTestApp, daysAgo, findSessionCookie, signUp } from './helpers.js';
+import {
+  cookiesOf,
+  createTestApp,
+  daysAgo,
+  findSessionCookie,
+  sessionTokenFrom,
+  signUp,
+} from './helpers.js';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
@@ -147,7 +154,7 @@ describe('Auth (e2e)', () => {
     it('stores only a hash of the session token, never the token itself', async () => {
       const { cookie } = await signUp(app);
 
-      const token = cookieValueOf(findSessionCookie(cookie)!);
+      const token = sessionTokenFrom(cookie);
 
       const [session] = await db.select().from(sessions);
       expect(session?.id).toBeDefined();
@@ -174,7 +181,7 @@ describe('Auth (e2e)', () => {
         roles: ['attendee'],
       });
 
-      const cookie = response.headers['set-cookie'];
+      const cookie = cookiesOf(response);
       expect(findSessionCookie(cookie)).toBeDefined();
 
       const me = await request(app.getHttpServer())
@@ -232,8 +239,8 @@ describe('Auth (e2e)', () => {
         .send({ email: 'sara@mail.com', password: 'a-long-password-123' })
         .expect(200);
 
-      const firstToken = cookieValueOf(findSessionCookie(first.headers['set-cookie'])!);
-      const secondToken = cookieValueOf(findSessionCookie(second.headers['set-cookie'])!);
+      const firstToken = sessionTokenFrom(first.headers['set-cookie']);
+      const secondToken = sessionTokenFrom(second.headers['set-cookie']);
       expect(firstToken).not.toBe(secondToken);
     });
   });
