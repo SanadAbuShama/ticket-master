@@ -4,43 +4,20 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events } from '../src/database/schema/index.js';
-import { ErrorCode } from '../src/common/errors/error.codes.js';
-import { SUPPORTED_CURRENCIES } from '../src/common/enums/currencies.js';
-import { createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
+import { validEvent, validTicketType } from './fixtures.js';
+import { events } from '../src/database/index.js';
+import { ErrorCode } from '../src/shared/index.js';
+import { createTestApp, daysAgo, daysFromNow, signUp, withCookie } from './helpers.js';
 
 // The event starts in 30 days; its ticket types sell from tomorrow until the day before.
-const validEvent = () => ({
-  name: 'Palestine Tech Summit',
-  description: 'A day of talks and workshops.',
-  venue: 'Ramallah Cultural Palace',
-  city: 'Ramallah',
-  timezone: 'Asia/Hebron',
-  currency: SUPPORTED_CURRENCIES[0],
-  startDate: daysFromNow(30).toISOString(),
-  endDate: daysFromNow(31).toISOString(),
-});
-
-const validTicketType = (overrides: Record<string, unknown> = {}) => ({
-  title: 'General admission',
-  price: 5000,
-  capacity: 200,
-  perOrderLimit: 6,
-  salesStart: daysFromNow(1).toISOString(),
-  salesEnd: daysFromNow(29).toISOString(),
-  ...overrides,
-});
-
 describe('Event lifecycle (e2e)', () => {
   let app: INestApplication;
   let db: NodePgDatabase;
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  const publish = (eventId: string, cookie?: string[]) => {
-    const req = request(app.getHttpServer()).post(`/api/v1/events/${eventId}/publish`);
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
+  const publish = (eventId: string, cookie?: string[]) =>
+    withCookie(request(app.getHttpServer()).post(`/api/v1/events/${eventId}/publish`), cookie);
 
   const getEvent = (eventId: string) =>
     request(app.getHttpServer()).get(`/api/v1/events/${eventId}`);
@@ -92,10 +69,8 @@ describe('Event lifecycle (e2e)', () => {
     await app?.close();
   });
 
-  const cancel = (eventId: string, cookie?: string[]) => {
-    const req = request(app.getHttpServer()).post(`/api/v1/events/${eventId}/cancel`);
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
+  const cancel = (eventId: string, cookie?: string[]) =>
+    withCookie(request(app.getHttpServer()).post(`/api/v1/events/${eventId}/cancel`), cookie);
 
   /** A published event, created and published through the API. */
   const createPublishedEvent = async (cookie: string[]) => {

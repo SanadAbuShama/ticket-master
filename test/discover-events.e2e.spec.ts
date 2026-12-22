@@ -4,10 +4,9 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events } from '../src/database/schema/index.js';
-import { ErrorCode } from '../src/common/errors/error.codes.js';
-import { SUPPORTED_CURRENCIES } from '../src/common/enums/currencies.js';
-import { createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
+import { names, createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
+import { events } from '../src/database/index.js';
+import { ErrorCode, SUPPORTED_CURRENCIES } from '../src/shared/index.js';
 
 const [CURRENCY, OTHER_CURRENCY] = SUPPORTED_CURRENCIES;
 const DAY = 1;
@@ -20,8 +19,6 @@ type EventSpec = {
   prices?: number[];
   hiddenPrices?: number[];
 };
-
-const names = (body: { data: { name: string }[] }) => body.data.map((event) => event.name);
 
 describe('Discover events (e2e)', () => {
   let app: INestApplication;

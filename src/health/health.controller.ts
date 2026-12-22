@@ -1,6 +1,6 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { HealthService } from './health.service.js';
-import type { HealthResponse } from './database.health.dto.js';
+import type { HealthResponse } from './dto/index.js';
 import { Public } from '@nestjs/authentication';
 
 @Public()

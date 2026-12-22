@@ -1,4 +1,4 @@
-import type { TicketTypeResponse } from './ticket-type.response.js';
+import type { TicketTypeResponse } from './dto/index.js';
 import type { TicketTypeRow } from './ticket-type.types.js';
 
 export const toTicketTypeResponse = (ticketType: TicketTypeRow): TicketTypeResponse => ({

@@ -1,15 +1,14 @@
 import { Module } from '@nestjs/common';
 import { DrizzleModule } from '@nestjs/drizzle';
-import { AuthModule } from './auth/auth.module.js';
+import { AuthModule } from './auth/index.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { EnvironmentVariablesSchema } from './env.schema.js';
+import { EnvironmentVariablesSchema } from './config/index.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { HealthModule } from './health/health.module.js';
+import { HealthModule } from './health/index.js';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
-import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
-import { SchemaValidationPipe } from './common/pipes/zod-validation.pipe.js';
-import { EventsModule } from './events/event.module.js';
+import { AllExceptionsFilter, SchemaValidationPipe } from './shared/index.js';
+import { EventsModule } from './events/index.js';
 import { AuthorizationModule } from '@nestjs/authorization';
 
 @Module({

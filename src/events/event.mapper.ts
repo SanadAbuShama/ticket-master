@@ -1,13 +1,10 @@
-import type { EventResponse, EventSummary } from './event.response.js';
+import type { EventResponse, EventSummary } from './dto/index.js';
 import { effectiveStatus } from './event.status.js';
 import type { EventRow, InternalEvent } from './event.types.js';
 
 export type ImageUrlBuilder = (publicId: string) => string;
 
-export const toEventResponse = (
-  event: InternalEvent,
-  imageUrl: ImageUrlBuilder,
-): EventResponse => ({
+const toEventFields = (event: EventRow, imageUrl: ImageUrlBuilder) => ({
   id: event.id,
   name: event.name,
   description: event.description,
@@ -19,6 +16,13 @@ export const toEventResponse = (
   endDate: event.endDate.toISOString(),
   status: effectiveStatus(event),
   images: event.images.map((publicId) => ({ id: publicId, url: imageUrl(publicId) })),
+});
+
+export const toEventResponse = (
+  event: InternalEvent,
+  imageUrl: ImageUrlBuilder,
+): EventResponse => ({
+  ...toEventFields(event, imageUrl),
   organizer: {
     id: event.organizer.id,
     name: event.organizer.name,
@@ -27,16 +31,6 @@ export const toEventResponse = (
 });
 
 export const toEventSummary = (event: EventRow, imageUrl: ImageUrlBuilder): EventSummary => ({
-  id: event.id,
-  name: event.name,
-  description: event.description,
-  venue: event.venue,
-  city: event.city,
-  timezone: event.timezone,
-  currency: event.currency,
-  startDate: event.startDate.toISOString(),
-  endDate: event.endDate.toISOString(),
-  status: effectiveStatus(event),
-  images: event.images.map((publicId) => ({ id: publicId, url: imageUrl(publicId) })),
+  ...toEventFields(event, imageUrl),
   createdAt: event.createdAt.toISOString(),
 });

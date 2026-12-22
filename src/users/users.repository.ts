@@ -1,13 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import type { InternalUser, Role, UserRow } from './user.types.js';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { users } from '../database/schema/users.js';
 import { and, eq } from 'drizzle-orm';
-import { normalizeEmail } from '../common/utils/normalize-email.js';
-import { AppError } from '../common/errors/app.error.js';
-import { ErrorCode } from '../common/errors/error.codes.js';
-import { isUniqueViolation } from '../common/database/postgres-errors.js';
+import {
+  requireRow,
+  normalizeEmail,
+  AppError,
+  ErrorCode,
+  isUniqueViolation,
+} from '../shared/index.js';
+import type { InternalUser, Role, UserRow } from './user.types.js';
+import { users } from '../database/index.js';
 
 @Injectable()
 export class UsersRepository {
@@ -28,16 +31,9 @@ export class UsersRepository {
         .values({ name, email: normalizeEmail(email), emailVerified, passwordHash, roles })
         .returning();
 
-      if (!createdUserRow) {
-        throw new Error('Insert returned no row');
-      }
-
-      return toUser(createdUserRow);
+      return toUser(requireRow(createdUserRow, 'Insert returned no row'));
     } catch (error) {
-      if (isUniqueViolation(error, 'users_email_key')) {
-        throw new AppError(ErrorCode.EMAIL_TAKEN);
-      }
-      throw error;
+      throw toEmailError(error);
     }
   }
 
@@ -86,10 +82,7 @@ export class UsersRepository {
 
       return updatedRow ? toUser(updatedRow) : null;
     } catch (error) {
-      if (isUniqueViolation(error, 'users_email_key')) {
-        throw new AppError(ErrorCode.EMAIL_TAKEN);
-      }
-      throw error;
+      throw toEmailError(error);
     }
   }
 
@@ -101,6 +94,9 @@ export class UsersRepository {
     return userRow ? userRow : null;
   }
 }
+
+const toEmailError = (error: unknown) =>
+  isUniqueViolation(error, 'users_email_key') ? new AppError(ErrorCode.EMAIL_TAKEN) : error;
 
 const toUser = ({ id, email, name, emailVerified, roles }: UserRow): InternalUser => ({
   id,

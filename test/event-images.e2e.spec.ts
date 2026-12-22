@@ -4,28 +4,14 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events } from '../src/database/schema/index.js';
-import { ErrorCode } from '../src/common/errors/error.codes.js';
-import { SUPPORTED_CURRENCIES } from '../src/common/enums/currencies.js';
-import { createTestApp, daysFromNow, signUp } from './helpers.js';
+import { invalidFields, createTestApp, signUp, withCookie } from './helpers.js';
+import { validEvent } from './fixtures.js';
+import { events } from '../src/database/index.js';
+import { ErrorCode } from '../src/shared/index.js';
 import { FAKE_IMAGE_BASE_URL } from './fake-images.service.js';
-
-const validEvent = () => ({
-  name: 'Palestine Tech Summit',
-  description: 'A day of talks and workshops.',
-  venue: 'Ramallah Cultural Palace',
-  city: 'Ramallah',
-  timezone: 'Asia/Hebron',
-  currency: SUPPORTED_CURRENCIES[0],
-  startDate: daysFromNow(30).toISOString(),
-  endDate: daysFromNow(31).toISOString(),
-});
 
 const imageIds = (eventId: string, ...names: string[]) =>
   names.map((name) => `events/${eventId}/${name}`);
-
-const invalidFields = (body: { error: { details: { field: string }[] } }) =>
-  body.error.details.map((detail) => detail.field);
 
 describe('Event images (e2e)', () => {
   let app: INestApplication;
@@ -33,12 +19,11 @@ describe('Event images (e2e)', () => {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  const signImageUpload = (eventId: string, cookie?: string[]) => {
-    const req = request(app.getHttpServer()).post(
-      `/api/v1/events/${eventId}/images/upload-signature`,
+  const signImageUpload = (eventId: string, cookie?: string[]) =>
+    withCookie(
+      request(app.getHttpServer()).post(`/api/v1/events/${eventId}/images/upload-signature`),
+      cookie,
     );
-    return cookie ? req.set('Cookie', cookie) : req;
-  };
 
   const editEvent = (eventId: string, cookie: string[]) =>
     request(app.getHttpServer()).patch(`/api/v1/events/${eventId}`).set('Cookie', cookie);

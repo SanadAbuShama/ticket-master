@@ -1,4 +1,4 @@
-import { events } from '../database/schema/index.js';
+import { events } from '../database/index.js';
 
 export type EventRow = typeof events.$inferSelect;
 

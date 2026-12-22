@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import cloudinary from 'cloudinary';
-import type { UploadSignature } from './upload-signature.response.js';
+import type { UploadSignature } from './dto/index.js';
 import { ConfigService } from '@nestjs/config';
-import type { EnvironmentVariables } from '../env.schema.js';
+import type { EnvironmentVariables } from '../config/index.js';
 import type { ImageUrlOptions } from './images.types.js';
 
 @Injectable()

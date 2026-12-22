@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canTransition, type EventStatus } from './event.status.js';
-import { EVENT_STATUS } from './event.constants.js';
+import { EVENT_STATUS } from './events.constants.js';
 
 // The only status changes a person can make. Everything else must be refused.
 const ALLOWED: ReadonlyArray<[EventStatus, EventStatus]> = [
