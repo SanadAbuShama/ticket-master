@@ -1,0 +1,575 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "dadc3d47-4c21-466e-a95a-00df3097f73a",
+  "prevIds": [
+    "9a6d6306-ce26-4548-999e-1dd2eb72b5d2"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "price"
+      ],
+      "writes": [
+        "s|col|public.order_items.price",
+        "n|col|public.order_items.price",
+        "s|col|public.order_items.unit_price",
+        "n|col|public.order_items.unit_price"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_items"
+      ],
+      "writes": [
+        "s|ck|public.order_items.chk_order_items_price_not_negative",
+        "n|ck|public.order_items.chk_order_items_price_not_negative",
+        "n|con|public.order_items.chk_order_items_price_not_negative",
+        "s|ck|public.order_items.chk_order_items_unit_price_not_negative",
+        "n|ck|public.order_items.chk_order_items_unit_price_not_negative",
+        "n|con|public.order_items.chk_order_items_unit_price_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "e|col|public.order_items.unit_price"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "paid_at"
+      ],
+      "writes": [
+        "s|col|public.orders.paid_at",
+        "n|col|public.orders.paid_at",
+        "e|col|public.orders.paid_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "cancelled_at"
+      ],
+      "writes": [
+        "s|col|public.orders.cancelled_at",
+        "n|col|public.orders.cancelled_at",
+        "e|col|public.orders.cancelled_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "total_amount"
+      ],
+      "writes": [
+        "s|col|public.orders.total_amount",
+        "n|col|public.orders.total_amount",
+        "e|col|public.orders.total_amount"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.orders.currency",
+        "n|col|public.orders.currency",
+        "e|col|public.orders.currency"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|enum|public.currency"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "currency"
+      ],
+      "writes": [
+        "s|col|public.order_items.currency",
+        "n|col|public.order_items.currency",
+        "e|col|public.order_items.currency"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "order_items",
+        "updated_at"
+      ],
+      "writes": [
+        "s|col|public.order_items.updated_at",
+        "n|col|public.order_items.updated_at",
+        "e|col|public.order_items.updated_at"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "code"
+      ],
+      "writes": [
+        "s|colprop|public.tickets.code.type",
+        "s|colprop|public.tickets.code.default"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.code"
+      ],
+      "sqlHash": "15725c4feeb97999"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "currency"
+      ],
+      "writes": [
+        "s|colprop|public.events.currency.type",
+        "s|colprop|public.events.currency.default"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.currency",
+        "n|enum|public.currency"
+      ],
+      "sqlHash": "b20368447d492cb8"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "order_items",
+        "idx_order_items_ticket_type_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_order_items_ticket_type_id",
+        "n|idx|public.idx_order_items_ticket_type_id",
+        "e|idx|public.idx_order_items_ticket_type_id",
+        "n|rel|public.idx_order_items_ticket_type_id"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.ticket_type_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "uq_orders_one_pending_per_buyer"
+      ],
+      "writes": [
+        "s|idx|public.uq_orders_one_pending_per_buyer",
+        "n|idx|public.uq_orders_one_pending_per_buyer",
+        "e|idx|public.uq_orders_one_pending_per_buyer",
+        "n|rel|public.uq_orders_one_pending_per_buyer"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.event_id",
+        "n|col|public.orders.buyer_email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_status_expires_at"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_status_expires_at",
+        "n|idx|public.idx_orders_status_expires_at",
+        "e|idx|public.idx_orders_status_expires_at",
+        "n|rel|public.idx_orders_status_expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "idx_orders_user_id_created_at"
+      ],
+      "writes": [
+        "s|idx|public.idx_orders_user_id_created_at",
+        "n|idx|public.idx_orders_user_id_created_at",
+        "e|idx|public.idx_orders_user_id_created_at",
+        "n|rel|public.idx_orders_user_id_created_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.user_id",
+        "n|col|public.orders.created_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.chk_orders_total_non_negative",
+        "n|ck|public.orders.chk_orders_total_non_negative",
+        "e|ck|public.orders.chk_orders_total_non_negative",
+        "n|con|public.orders.chk_orders_total_non_negative"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.total_amount"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "order_items"
+      ],
+      "writes": [
+        "s|ck|public.order_items.chk_order_items_unit_price_not_negative"
+      ],
+      "reads": [
+        "n|tbl|public.order_items",
+        "n|sch|public",
+        "n|col|public.order_items.unit_price"
+      ],
+      "sqlHash": "0a98c87db8ea5d84"
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "event_currency"
+      ],
+      "writes": [
+        "s|enum|public.event_currency",
+        "n|enum|public.event_currency",
+        "e|enum|public.event_currency",
+        "n|type|public.event_currency"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"order_items\",\"price\"]",
+      "set": {
+        "name": "unit_price"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"order_items\",\"chk_order_items_price_not_negative\"]",
+      "set": {
+        "name": "chk_order_items_unit_price_not_negative"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "paid_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "cancelled_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "total_amount",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "currency",
+        "type": "currency",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "order_items",
+        "name": "idx_order_items_ticket_type_id",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "ticket_type_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "uq_orders_one_pending_per_buyer",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "buyer_email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" = 'pending_payment'",
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "idx_orders_status_expires_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "idx_orders_user_id_created_at",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "chk_orders_total_non_negative",
+        "value": "\"total_amount\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"event_currency\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_items\",\"currency\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"order_items\",\"updated_at\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tickets\",\"code\"]",
+      "set": {
+        "type": "varchar(32)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"events\",\"currency\"]",
+      "set": {
+        "type": "currency"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"order_items\",\"chk_order_items_unit_price_not_negative\"]",
+      "set": {
+        "value": "\"unit_price\" >= 0"
+      }
+    }
+  ]
+}
