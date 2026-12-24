@@ -2,14 +2,15 @@ import { check, index, pgEnum, snakeCase, timestamp, uuid, varchar } from 'drizz
 import { ticketTypes } from './ticket-type.entity.js';
 import { orders } from './order.entity.js';
 import { sql } from 'drizzle-orm';
+import { TICKET_STATUS } from '../../tickets/tickets.constants.js';
 
-export const ticketStatus = pgEnum('ticket_status', ['valid', 'checked_in', 'cancelled']);
+export const ticketStatus = pgEnum('ticket_status', TICKET_STATUS);
 
 export const tickets = snakeCase.table(
   'tickets',
   {
     id: uuid().primaryKey().defaultRandom(),
-    code: varchar().unique().notNull(),
+    code: varchar({ length: 32 }).unique().notNull(),
     orderId: uuid()
       .notNull()
       .references(() => orders.id, { onDelete: 'restrict' }),
