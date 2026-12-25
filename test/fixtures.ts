@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { createEventRequestSchema } from '../src/events/index.js';
-import { daysFromNow } from './helpers.js';
+import { daysFromNow } from './dates.js';
 
 type CreateEventBody = z.input<typeof createEventRequestSchema>;
 

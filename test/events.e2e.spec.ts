@@ -5,17 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import {
-  invalidFields,
-  createTestApp,
-  daysAgo,
-  daysFromNow,
-  signUp,
-  withCookie,
-} from './helpers.js';
+import { invalidFields, createTestApp, signUp, withCookie } from './helpers.js';
 import { validEvent } from './fixtures.js';
 import { events, users } from '../src/database/index.js';
 import { ErrorCode, messageByCode } from '../src/shared/index.js';
+import { daysAgo, daysFromNow } from './dates.js';
 
 describe('Events (e2e)', () => {
   let app: INestApplication;

@@ -4,10 +4,11 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { names, createTestApp, daysAgo, signUp, withCookie } from './helpers.js';
+import { names, createTestApp, signUp, withCookie } from './helpers.js';
 import { validEvent } from './fixtures.js';
 import { events } from '../src/database/index.js';
 import { ErrorCode } from '../src/shared/index.js';
+import { daysAgo } from './dates.js';
 
 const MINUTE_MS = 60 * 1000;
 
