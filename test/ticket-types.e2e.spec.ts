@@ -5,10 +5,11 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { invalidFields, createTestApp, daysFromNow, signUp, withCookie } from './helpers.js';
+import { invalidFields, createTestApp, signUp, withCookie } from './helpers.js';
 import { validEvent, validTicketType } from './fixtures.js';
 import { events, ticketTypes } from '../src/database/index.js';
 import { ErrorCode } from '../src/shared/index.js';
+import { daysFromNow } from './dates.js';
 
 describe('Ticket types (e2e)', () => {
   let app: INestApplication;

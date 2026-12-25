@@ -6,11 +6,7 @@ import { appOptions, configureApp } from '../src/app.setup.js';
 import { userResponseSchema } from '../src/users/index.js';
 import { ImagesService } from '../src/images/index.js';
 import { FakeImagesService } from './fake-images.service.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export const daysFromNow = (days: number) => new Date(Date.now() + days * DAY_MS);
-export const daysAgo = (days: number) => daysFromNow(-days);
+import { validEvent, validTicketType } from './fixtures.js';
 
 export async function createTestApp(): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -79,3 +75,26 @@ export const names = (body: { data: { name: string }[] }) => body.data.map((even
 
 export const withCookie = (req: request.Test, cookie?: string[]) =>
   cookie ? req.set('Cookie', cookie) : req;
+
+export const createEvent = async (app: INestApplication, cookie: string[], overrides = {}) =>
+  (
+    await request(app.getHttpServer())
+      .post('/api/v1/events')
+      .set('Cookie', cookie)
+      .send(validEvent(overrides))
+      .expect(201)
+  ).body;
+
+export const addTicketType = async (
+  app: INestApplication,
+  eventId: string,
+  cookie: string[],
+  overrides: Record<string, unknown> = {},
+) =>
+  (
+    await request(app.getHttpServer())
+      .post(`/api/v1/events/${eventId}/ticket-types`)
+      .set('Cookie', cookie)
+      .send(validTicketType(overrides))
+      .expect(201)
+  ).body;

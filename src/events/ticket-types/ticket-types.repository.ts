@@ -1,14 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { eq, and, max, asc } from 'drizzle-orm';
+import { eq, and, max, asc, type AnyColumn, type SQL, sql, gt, inArray } from 'drizzle-orm';
 import { requireRow } from '../../shared/index.js';
 import type {
   CreateTicketTypeInput,
   EditTicketTypeInput,
   TicketTypeRow,
 } from './ticket-type.types.js';
-import { ticketTypes } from '../../database/index.js';
+import { orderItems, orders, ticketTypes, type Executor } from '../../database/index.js';
+import { availableOf, type TicketTypeAvailability } from './ticket-type.availability.js';
+
+const sumWhere = (column: AnyColumn, condition: SQL | undefined) =>
+  sql<number>`coalesce(sum(${column}) filter (where ${condition}), 0)::int`;
 
 @Injectable()
 export class TicketTypesRepository {
@@ -91,5 +95,35 @@ export class TicketTypesRepository {
       .where(and(eq(ticketTypes.id, id), eq(ticketTypes.eventId, eventId)));
 
     return ticketTypeRow ?? null;
+  }
+
+  async countAvailability(
+    ticketTypeIds: readonly string[],
+    executor: Executor = this.db,
+  ): Promise<Map<string, TicketTypeAvailability>> {
+    if (ticketTypeIds.length === 0) {
+      return new Map();
+    }
+
+    const sold = sumWhere(orderItems.quantity, eq(orders.status, 'paid'));
+    const held = sumWhere(
+      orderItems.quantity,
+      and(eq(orders.status, 'pending_payment'), gt(orders.expiresAt, sql`now()`)),
+    );
+
+    const rows = await executor
+      .select({
+        ticketTypeId: ticketTypes.id,
+        capacity: ticketTypes.capacity,
+        sold,
+        held,
+      })
+      .from(ticketTypes)
+      .leftJoin(orderItems, eq(orderItems.ticketTypeId, ticketTypes.id))
+      .leftJoin(orders, eq(orders.id, orderItems.orderId))
+      .where(inArray(ticketTypes.id, [...ticketTypeIds]))
+      .groupBy(ticketTypes.id);
+
+    return new Map(rows.map((row) => [row.ticketTypeId, { ...row, available: availableOf(row) }]));
   }
 }

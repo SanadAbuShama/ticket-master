@@ -9,11 +9,11 @@ import { ErrorCode, messageByCode, type ErrorDetail } from '../src/shared/index.
 import {
   cookiesOf,
   createTestApp,
-  daysAgo,
   findSessionCookie,
   sessionTokenFrom,
   signUp,
 } from './helpers.js';
+import { daysAgo } from './dates.js';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;

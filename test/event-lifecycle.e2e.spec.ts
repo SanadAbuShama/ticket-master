@@ -7,7 +7,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { validEvent, validTicketType } from './fixtures.js';
 import { events } from '../src/database/index.js';
 import { ErrorCode } from '../src/shared/index.js';
-import { createTestApp, daysAgo, daysFromNow, signUp, withCookie } from './helpers.js';
+import { createTestApp, signUp, withCookie } from './helpers.js';
+import { daysAgo, daysFromNow } from './dates.js';
 
 // The event starts in 30 days; its ticket types sell from tomorrow until the day before.
 describe('Event lifecycle (e2e)', () => {

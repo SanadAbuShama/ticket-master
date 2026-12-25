@@ -4,9 +4,10 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { names, createTestApp, daysAgo, daysFromNow, signUp } from './helpers.js';
+import { names, createTestApp, signUp } from './helpers.js';
 import { events } from '../src/database/index.js';
 import { ErrorCode, SUPPORTED_CURRENCIES } from '../src/shared/index.js';
+import { daysAgo, daysFromNow } from './dates.js';
 
 const [CURRENCY, OTHER_CURRENCY] = SUPPORTED_CURRENCIES;
 const DAY = 1;
