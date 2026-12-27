@@ -1,5 +1,4 @@
-import type { users } from '../database/index.js';
-import type { ROLES } from './users.constants.js';
+import type { ROLES, users } from '../database/index.js';
 
 export type Role = (typeof ROLES)[number];
 

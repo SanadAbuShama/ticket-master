@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ROLES } from '../users.constants.js';
+import { ROLES } from '../../database/index.js';
 
 export const userResponseSchema = z.object({
   id: z.uuid(),

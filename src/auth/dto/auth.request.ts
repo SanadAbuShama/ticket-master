@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emailSchema, passwordSchema } from '../../shared/index.js';
-import { ROLES } from '../../users/index.js';
+import { ROLES } from '../../database/index.js';
 
 export const signUpSchema = z.object({
   name: z.string().trim().min(1).max(100),
