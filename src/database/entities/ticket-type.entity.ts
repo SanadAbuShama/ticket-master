@@ -10,7 +10,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { events } from './event.entity.js';
-import { TICKET_TYPE_STATUS } from '../../events/ticket-types/ticket-types.constants.js';
+
+export const TICKET_TYPE_STATUS = ['hidden', 'visible'] as const;
 
 export const ticketTypeStatus = pgEnum('ticket_type_status', TICKET_TYPE_STATUS);
 

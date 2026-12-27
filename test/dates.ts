@@ -1,5 +1,5 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MINUTE_MS = 60 * 1000;
+export const MINUTE_MS = 60 * 1000;
 
 export const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * MINUTE_MS);
 

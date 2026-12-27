@@ -12,10 +12,17 @@ import {
 } from 'drizzle-orm/pg-core';
 import { events } from './event.entity.js';
 import { users } from './user.entity.js';
-import { ORDER_STATUS } from '../../orders/index.js';
 import { currencies } from './enums.js';
 
-export const orderStatus = pgEnum('order_status', ORDER_STATUS);
+export const ORDER_STATUSES = [
+  'pending_payment',
+  'paid',
+  'expired',
+  'refunded',
+  'cancelled',
+] as const;
+
+export const orderStatus = pgEnum('order_status', ORDER_STATUSES);
 
 export const orders = snakeCase.table(
   'orders',

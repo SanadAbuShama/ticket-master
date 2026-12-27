@@ -42,7 +42,3 @@ export const editEventRequestSchema = eventFieldsSchema
 export type CreateEventRequest = z.infer<typeof createEventRequestSchema>;
 
 export type EditEventRequest = z.infer<typeof editEventRequestSchema>;
-
-export const eventParamsSchema = z.object({ id: z.uuid() });
-
-export type EventParams = z.infer<typeof eventParamsSchema>;

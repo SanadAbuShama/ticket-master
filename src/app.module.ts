@@ -10,6 +10,7 @@ import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { AllExceptionsFilter, SchemaValidationPipe } from './shared/index.js';
 import { EventsModule } from './events/index.js';
 import { AuthorizationModule } from '@nestjs/authorization';
+import { OrdersModule } from './orders/index.js';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
     AuthModule,
     EventsModule,
     HealthModule,
+    OrdersModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

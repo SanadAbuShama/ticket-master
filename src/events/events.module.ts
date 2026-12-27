@@ -15,6 +15,7 @@ import { EventPresenter } from './event.presenter.js';
 @Module({
   controllers: [EventsController, TicketTypesController, MeEventsController],
   imports: [ImagesModule],
+  exports: [TicketTypesRepository, EventsService],
   providers: [
     EventPolicy,
     EventsService,

@@ -14,6 +14,11 @@ export const ErrorCode = {
   EVENT_ALREADY_STARTED: 'EVENT_ALREADY_STARTED',
   EVENT_HAS_NO_TICKET_TYPES: 'EVENT_HAS_NO_TICKET_TYPES',
   EVENT_NOT_PUBLISHED: 'EVENT_NOT_PUBLISHED',
+  PENDING_ORDER_EXISTS: 'PENDING_ORDER_EXISTS',
+  SALES_NOT_OPEN: 'SALES_NOT_OPEN',
+  SOLD_OUT: 'SOLD_OUT',
+  SALES_CLOSED: 'SALES_CLOSED',
+  PER_ORDER_LIMIT_EXCEEDED: 'PER_ORDER_LIMIT_EXCEEDED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -34,6 +39,11 @@ export const statusByCode: Record<ErrorCode, number> = {
   EVENT_ALREADY_STARTED: 409,
   EVENT_HAS_NO_TICKET_TYPES: 409,
   EVENT_NOT_PUBLISHED: 409,
+  PENDING_ORDER_EXISTS: 409,
+  SALES_NOT_OPEN: 409,
+  SOLD_OUT: 409,
+  SALES_CLOSED: 409,
+  PER_ORDER_LIMIT_EXCEEDED: 400,
 };
 
 export const codeByStatus: Partial<Record<number, ErrorCode>> = {
@@ -61,4 +71,9 @@ export const messageByCode: Record<ErrorCode, string> = {
   EVENT_ALREADY_STARTED: 'This event has already started',
   EVENT_HAS_NO_TICKET_TYPES: 'This event does not have any tickets',
   EVENT_NOT_PUBLISHED: 'This event is not currently published',
+  PENDING_ORDER_EXISTS: 'A pending order already exists',
+  SALES_NOT_OPEN: 'The sales has not started yet',
+  SOLD_OUT: 'One of the items requested is sold out',
+  SALES_CLOSED: 'Sales has ended',
+  PER_ORDER_LIMIT_EXCEEDED: 'An item quantity has exceeded the limit per order',
 };

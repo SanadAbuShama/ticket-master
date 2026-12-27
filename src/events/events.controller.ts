@@ -11,12 +11,16 @@ import {
   createEventRequestSchema,
   type EditEventRequest,
   editEventRequestSchema,
-  type EventParams,
-  eventParamsSchema,
   discoverEventsQuerySchema,
   type DiscoverEventsQuery,
 } from './dto/index.js';
-import { ApiErrorResponse, ApiSessionRequired, ErrorCode } from '../shared/index.js';
+import {
+  ApiErrorResponse,
+  ApiSessionRequired,
+  ErrorCode,
+  idParamSchema,
+  type IDParam,
+} from '../shared/index.js';
 import { EventsService } from './events.service.js';
 import { Authenticate, CurrentUser, Public } from '@nestjs/authentication';
 import type { InternalUser } from '../users/index.js';
@@ -57,7 +61,7 @@ export class EventsController {
   @Get(':id')
   async getEvent(
     @CurrentUser() user: InternalUser | null,
-    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+    @Param({ schema: idParamSchema }) { id }: IDParam,
   ): Promise<EventResponse> {
     const event = await this.eventsService.getById(id, user);
 
@@ -93,7 +97,7 @@ export class EventsController {
   async editEvent(
     @CurrentUser() user: InternalUser,
     @Body({ schema: editEventRequestSchema }) body: EditEventRequest,
-    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+    @Param({ schema: idParamSchema }) { id }: IDParam,
   ): Promise<EventResponse> {
     return this.eventPresenter.toResponse(await this.eventsService.edit(id, user, body));
   }
@@ -115,7 +119,7 @@ export class EventsController {
   @Post(':id/publish')
   async publishEvent(
     @CurrentUser() user: InternalUser,
-    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+    @Param({ schema: idParamSchema }) { id }: IDParam,
   ): Promise<EventResponse> {
     return this.eventPresenter.toResponse(await this.eventsService.publish(id, user));
   }
@@ -134,7 +138,7 @@ export class EventsController {
   @Post(':id/images/upload-signature')
   async signEventImageUpload(
     @CurrentUser() user: InternalUser,
-    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+    @Param({ schema: idParamSchema }) { id }: IDParam,
   ): Promise<UploadSignature> {
     return this.eventsService.signImageUpload(id, user);
   }
@@ -154,7 +158,7 @@ export class EventsController {
   @Post(':id/cancel')
   async cancelEvent(
     @CurrentUser() user: InternalUser,
-    @Param({ schema: eventParamsSchema }) { id }: EventParams,
+    @Param({ schema: idParamSchema }) { id }: IDParam,
   ): Promise<EventResponse> {
     return this.eventPresenter.toResponse(await this.eventsService.cancel(id, user));
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { TICKET_TYPE_STATUS } from '../ticket-types.constants.js';
 import { isoDateTimeString } from '../../../shared/index.js';
+import { TICKET_TYPE_STATUS } from '../../../database/index.js';
 
 export const ticketTypeResponseSchema = z.object({
   id: z.uuid(),

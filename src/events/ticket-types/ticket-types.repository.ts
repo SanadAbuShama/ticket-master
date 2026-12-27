@@ -126,4 +126,17 @@ export class TicketTypesRepository {
 
     return new Map(rows.map((row) => [row.ticketTypeId, { ...row, available: availableOf(row) }]));
   }
+
+  async lockForOrder(
+    eventId: string,
+    ticketTypeIds: readonly string[],
+    executor: Executor,
+  ): Promise<TicketTypeRow[]> {
+    return executor
+      .select()
+      .from(ticketTypes)
+      .where(and(eq(ticketTypes.eventId, eventId), inArray(ticketTypes.id, [...ticketTypeIds])))
+      .orderBy(ticketTypes.id)
+      .for('update');
+  }
 }

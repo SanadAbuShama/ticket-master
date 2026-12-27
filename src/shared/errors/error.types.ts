@@ -1,7 +1,11 @@
 import { ErrorCode } from './error.codes.js';
 import { z } from 'zod';
 
-export const errorDetailSchema = z.object({ field: z.string(), message: z.string() });
+export const errorDetailSchema = z.object({
+  field: z.string(),
+  message: z.string(),
+  context: z.record(z.string(), z.union([z.number(), z.string()])).optional(),
+});
 
 export const errorBodySchema = z.object({
   code: z.enum(ErrorCode),

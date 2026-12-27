@@ -5,13 +5,13 @@ import {
   hasAtLeastOneField,
   isoDateTimeInput,
 } from '../../../shared/index.js';
-import { TICKET_TYPE_STATUS } from '../ticket-types.constants.js';
 import {
   PER_ORDER_LIMIT_MESSAGE,
   perOrderLimitWithinCapacity,
   SALES_END_AFTER_START_MESSAGE,
   salesEndAfterStart,
 } from '../ticket-type.rules.js';
+import { TICKET_TYPE_STATUS } from '../../../database/index.js';
 
 const endAfterStartError = { message: SALES_END_AFTER_START_MESSAGE, path: ['salesEnd'] };
 const perOrderLimitMaxError = {
@@ -48,6 +48,6 @@ export const ticketTypeParamsSchema = z.object({ eventId: z.uuid(), ticketTypeId
 
 export type TicketTypeParams = z.infer<typeof ticketTypeParamsSchema>;
 
-export const eventTicketTypeParamsSchema = z.object({ eventId: z.uuid() });
+export const eventParamsSchema = z.object({ eventId: z.uuid() });
 
-export type EventTicketTypeParams = z.infer<typeof eventTicketTypeParamsSchema>;
+export type EventParams = z.infer<typeof eventParamsSchema>;

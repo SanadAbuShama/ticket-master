@@ -6,12 +6,12 @@ import {
   paginatedResponseOf,
 } from '../../shared/index.js';
 
-export const organizerSchema = z.object({
+const organizerSchema = z.object({
   id: z.uuid(),
   name: z.string(),
 });
 
-export const imagesSchema = z.object({
+const imagesSchema = z.object({
   id: z.string(),
   url: z.url(),
 });

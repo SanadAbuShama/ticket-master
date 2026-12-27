@@ -10,8 +10,8 @@ import {
   createTicketTypeRequestSchema,
   type EditTicketTypeRequest,
   editTicketTypeRequestSchema,
-  type EventTicketTypeParams,
-  eventTicketTypeParamsSchema,
+  type EventParams,
+  eventParamsSchema,
   type TicketTypeParams,
   ticketTypeParamsSchema,
   type TicketTypeResponse,
@@ -37,7 +37,7 @@ export class TicketTypesController {
   @Post()
   async createTicketType(
     @CurrentUser() user: InternalUser,
-    @Param({ schema: eventTicketTypeParamsSchema }) { eventId }: EventTicketTypeParams,
+    @Param({ schema: eventParamsSchema }) { eventId }: EventParams,
     @Body({ schema: createTicketTypeRequestSchema }) body: CreateTicketTypeRequest,
   ): Promise<TicketTypeResponse> {
     const ticketType = await this.ticketTypesService.create(eventId, user, body);
