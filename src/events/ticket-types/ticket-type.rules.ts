@@ -1,5 +1,5 @@
 import { AppError, ErrorCode, validationFailed } from '../../shared/index.js';
-import type { InternalEvent } from '../event.types.js';
+import type { EventRowWithOrganizer } from '../event.types.js';
 import type { TicketTypeRow } from './ticket-type.types.js';
 
 export const SALES_END_AFTER_START_MESSAGE = 'Must be after the sales start.';
@@ -13,7 +13,7 @@ export const perOrderLimitWithinCapacity = (e: { perOrderLimit?: number; capacit
 
 export function assertTicketTypeIsValid(
   ticketType: { salesStart: Date; salesEnd: Date; capacity: number; perOrderLimit?: number },
-  event: InternalEvent,
+  event: EventRowWithOrganizer,
 ) {
   if (!salesEndAfterStart(ticketType)) {
     throw validationFailed('salesEnd', SALES_END_AFTER_START_MESSAGE);

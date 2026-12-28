@@ -10,7 +10,12 @@ import {
   escapeLike,
 } from '../shared/index.js';
 import { events, ticketTypes, users } from '../database/index.js';
-import type { CreateEventInput, EditEventInput, EventRow, InternalEvent } from './event.types.js';
+import type {
+  CreateEventInput,
+  EditEventInput,
+  EventRow,
+  EventRowWithOrganizer,
+} from './event.types.js';
 import type { EventStatus } from './event.status.js';
 import type { DiscoverEventsQuery } from './dto/index.js';
 
@@ -21,7 +26,7 @@ export class EventsRepository {
   async create(
     organizerId: string,
     { name, city, timezone, venue, startDate, endDate, description, currency }: CreateEventInput,
-  ): Promise<InternalEvent> {
+  ): Promise<EventRowWithOrganizer> {
     const [createdEventRow] = await this.db
       .insert(events)
       .values({
@@ -46,7 +51,7 @@ export class EventsRepository {
   async edit(
     eventId: string,
     { name, city, timezone, venue, startDate, endDate, description, images }: EditEventInput,
-  ): Promise<InternalEvent> {
+  ): Promise<EventRowWithOrganizer> {
     const [updatedEventRow] = await this.db
       .update(events)
       .set({
@@ -71,7 +76,7 @@ export class EventsRepository {
     eventId: string,
     from: EventStatus,
     to: EventStatus,
-  ): Promise<InternalEvent | null> {
+  ): Promise<EventRowWithOrganizer | null> {
     const [updatedEventRow] = await this.db
       .update(events)
       .set({
@@ -160,7 +165,7 @@ export class EventsRepository {
     return { items, total };
   }
 
-  async findById(id: string): Promise<InternalEvent | null> {
+  async findById(id: string): Promise<EventRowWithOrganizer | null> {
     const [eventRow] = await this.db
       .select({
         event: events,
@@ -181,7 +186,10 @@ export class EventsRepository {
       : null;
   }
 
-  private async findByIdAfterWrite(id: string, write: 'insert' | 'update'): Promise<InternalEvent> {
+  private async findByIdAfterWrite(
+    id: string,
+    write: 'insert' | 'update',
+  ): Promise<EventRowWithOrganizer> {
     return requireRow(await this.findById(id), `Event not found right after ${write}`);
   }
 }

@@ -3,7 +3,7 @@ import { ImagesService } from '../images/index.js';
 import { toEventResponse, toEventSummary } from './event.mapper.js';
 import type { EventResponse, EventSummary, EventSummaryPage } from './dto/index.js';
 import { toPaginated, type PageResult, type PaginationQuery } from '../shared/index.js';
-import type { EventRow, InternalEvent } from './event.types.js';
+import type { EventRow, EventRowWithOrganizer } from './event.types.js';
 
 const EVENT_PAGE_IMAGE_WIDTH = 1200;
 const EVENT_CARD_IMAGE_WIDTH = 600;
@@ -12,7 +12,7 @@ const EVENT_CARD_IMAGE_WIDTH = 600;
 export class EventPresenter {
   constructor(private readonly imagesService: ImagesService) {}
 
-  toResponse(event: InternalEvent): EventResponse {
+  toResponse(event: EventRowWithOrganizer): EventResponse {
     return toEventResponse(event, (publicId) =>
       this.imagesService.buildImageUrl(publicId, { width: EVENT_PAGE_IMAGE_WIDTH }),
     );

@@ -10,6 +10,9 @@ import type { CreatedOrder, CreateOrderInput } from './order.types.js';
 export const HOLD_MINUTES = 10;
 const ONE_PENDING_ORDER_PER_BUYER = 'uq_orders_one_pending_per_buyer';
 
+const isOverdueHold = () =>
+  and(eq(orders.status, 'pending_payment'), lte(orders.expiresAt, sql`now()`));
+
 @Injectable()
 export class OrdersRepository {
   constructor(@InjectDrizzle() private readonly db: NodePgDatabase) {}
@@ -18,7 +21,7 @@ export class OrdersRepository {
     return this.db.transaction(work);
   }
 
-  async expireHolds(
+  async expireBuyerHolds(
     eventId: string,
     buyerEmail: string,
     executor: Executor = this.db,
@@ -26,14 +29,17 @@ export class OrdersRepository {
     await executor
       .update(orders)
       .set({ status: 'expired' })
-      .where(
-        and(
-          eq(orders.eventId, eventId),
-          eq(orders.buyerEmail, buyerEmail),
-          eq(orders.status, 'pending_payment'),
-          lte(orders.expiresAt, sql`now()`),
-        ),
-      );
+      .where(and(eq(orders.eventId, eventId), eq(orders.buyerEmail, buyerEmail), isOverdueHold()));
+  }
+
+  async expireHolds(executor: Executor = this.db): Promise<number> {
+    const expired = await executor
+      .update(orders)
+      .set({ status: 'expired' })
+      .where(isOverdueHold())
+      .returning({ id: orders.id });
+
+    return expired.length;
   }
 
   async create(input: CreateOrderInput, executor: Executor = this.db): Promise<CreatedOrder> {

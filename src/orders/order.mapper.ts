@@ -1,10 +1,11 @@
 import type { OrderResponse } from './dto/index.js';
+import { effectiveOrderStatus } from './order.status.js';
 import type { OrderDetails } from './order.types.js';
 
 export function toOrderResponse({ order, event, items }: OrderDetails): OrderResponse {
   return {
     id: order.id,
-    status: order.status,
+    status: effectiveOrderStatus(order),
     event: {
       id: event.id,
       name: event.name,

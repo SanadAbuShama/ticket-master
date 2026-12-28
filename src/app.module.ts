@@ -11,6 +11,7 @@ import { AllExceptionsFilter, SchemaValidationPipe } from './shared/index.js';
 import { EventsModule } from './events/index.js';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { OrdersModule } from './orders/index.js';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
@@ -29,6 +30,18 @@ import { OrdersModule } from './orders/index.js';
       session: {
         absoluteTtl: '14d',
         idleTtl: '3d',
+      },
+    }),
+    ScheduleModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const enabled = config.getOrThrow('NODE_ENV') !== 'test';
+
+        return {
+          cronJobs: enabled,
+          intervals: enabled,
+          timeouts: enabled,
+        };
       },
     }),
     AuthorizationModule.forRoot(),

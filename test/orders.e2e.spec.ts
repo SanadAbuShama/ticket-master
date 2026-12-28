@@ -6,6 +6,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { events, orders, ticketTypes } from '../src/database/index.js';
 import { TicketTypesRepository } from '../src/events/index.js';
+import { OrdersService } from '../src/orders/index.js';
 import { HOLD_MINUTES } from '../src/orders/orders.repository.js';
 import { ErrorCode } from '../src/shared/index.js';
 import { daysAgo, daysFromNow, minutesFromNow } from './dates.js';
@@ -76,18 +77,38 @@ describe('Orders (e2e)', () => {
     return { event, ticketTypeIds };
   };
 
+  const signUpLina = async () =>
+    (await signUp(app, { name: 'Lina', email: 'lina@mail.com' })).cookie;
+
   const reserve = (eventId: string, body: object, cookie?: string[]) =>
     withCookie(request(app.getHttpServer()).post(`/api/v1/events/${eventId}/orders`), cookie).send(
       body,
     );
 
+  /** Signs up another buyer and reserves one ticket for them; returns the order's ID. */
+  const reserveAs = async (name: string, eventId: string, ticketTypeId: string) => {
+    const { cookie } = await signUp(app, { name, email: `${name.toLowerCase()}@mail.com` });
+    const response = await reserve(eventId, itemsOf([ticketTypeId, 1]), cookie).expect(201);
+    return response.body.id;
+  };
+
+  /** Moves an order's hold into the past, instead of waiting 10 minutes. */
+  const makeOverdue = (orderId: string) =>
+    db
+      .update(orders)
+      .set({ expiresAt: minutesFromNow(-1) })
+      .where(eq(orders.id, orderId));
+
+  const expireOverdueOrders = () => app.get(OrdersService).expireOverdueOrders();
+
   const availabilityOf = async (ticketTypeId: string) =>
     (await app.get(TicketTypesRepository).countAvailability([ticketTypeId])).get(ticketTypeId);
 
-  const orderCount = () => db.$count(orders);
+  const statusOf = async (orderId: string) =>
+    (await db.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)))[0]
+      ?.status;
 
-  const signUpLina = async () =>
-    (await signUp(app, { name: 'Lina', email: 'lina@mail.com' })).cookie;
+  const orderCount = () => db.$count(orders);
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -423,6 +444,53 @@ describe('Orders (e2e)', () => {
         expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
         expect(await orderCount()).toBe(0);
       });
+    });
+  });
+
+  describe('expireOverdueOrders (the cleanup job)', () => {
+    it('marks only overdue holds as expired, and says how many it changed', async () => {
+      const { event, ticketTypeIds } = await createOnSaleEvent();
+      const [ticketTypeId] = ticketTypeIds;
+
+      const overdue = await reserveAs('Lina', event.id, ticketTypeId!);
+      await makeOverdue(overdue);
+
+      const active = await reserveAs('Noor', event.id, ticketTypeId!);
+
+      // A paid order's hold time has passed too, but it must stay paid.
+      const paid = await reserveAs('Yara', event.id, ticketTypeId!);
+      await db
+        .update(orders)
+        .set({ status: 'paid', paidAt: new Date(), expiresAt: minutesFromNow(-1) })
+        .where(eq(orders.id, paid));
+
+      expect(await expireOverdueOrders()).toBe(1);
+
+      expect(await statusOf(overdue)).toBe('expired');
+      expect(await statusOf(active)).toBe('pending_payment');
+      expect(await statusOf(paid)).toBe('paid');
+    });
+
+    it('changes nothing when run again', async () => {
+      const { event, ticketTypeIds } = await createOnSaleEvent();
+      const overdue = await reserveAs('Lina', event.id, ticketTypeIds[0]!);
+      await makeOverdue(overdue);
+      await expireOverdueOrders();
+
+      expect(await expireOverdueOrders()).toBe(0);
+      expect(await statusOf(overdue)).toBe('expired');
+    });
+
+    it('is only bookkeeping: an overdue hold frees its seats before the job runs', async () => {
+      const { event, ticketTypeIds } = await createOnSaleEvent();
+      const [ticketTypeId] = ticketTypeIds;
+      const overdue = await reserveAs('Lina', event.id, ticketTypeId!);
+      await makeOverdue(overdue);
+
+      // The job hasn't run: the stored status still says pending...
+      expect(await statusOf(overdue)).toBe('pending_payment');
+      // ...but the seats are already back on sale.
+      expect(await availabilityOf(ticketTypeId!)).toMatchObject({ held: 0, available: 10 });
     });
   });
 });

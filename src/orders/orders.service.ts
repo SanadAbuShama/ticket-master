@@ -39,7 +39,7 @@ export class OrdersService {
         return { ticketType, quantity: item.quantity };
       });
 
-      await this.ordersRepository.expireHolds(eventId, buyer.email, tx);
+      await this.ordersRepository.expireBuyerHolds(eventId, buyer.email, tx);
 
       const availability = await this.ticketTypesRepository.countAvailability(ticketTypeIds, tx);
       const shortages: ErrorDetail[] = lines.flatMap(({ ticketType, quantity }, index) => {
@@ -95,5 +95,9 @@ export class OrdersService {
         items: created.items.map((item) => ({ ...item, title: titleOf(item.ticketTypeId) })),
       };
     });
+  }
+
+  async expireOverdueOrders(): Promise<number> {
+    return await this.ordersRepository.expireHolds();
   }
 }

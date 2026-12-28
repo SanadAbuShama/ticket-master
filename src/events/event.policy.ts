@@ -1,8 +1,8 @@
 import { Policy } from '@nestjs/authorization';
 import { type InternalUser, hasAnyRoles } from '../users/index.js';
-import type { InternalEvent } from './event.types.js';
+import type { EventRowWithOrganizer } from './event.types.js';
 
-const isAdminOrOrganizer = (user: InternalUser | null, event: InternalEvent) =>
+const isAdminOrOrganizer = (user: InternalUser | null, event: EventRowWithOrganizer) =>
   !!user && (hasAnyRoles(user, ['admin']) || user.id === event.organizer.id);
 
 @Policy()
@@ -13,7 +13,7 @@ export class EventPolicy {
     return hasAnyRoles(user, ['organizer']);
   }
 
-  view(user: InternalUser | null, event: InternalEvent): boolean {
+  view(user: InternalUser | null, event: EventRowWithOrganizer): boolean {
     if (event.status !== 'draft') {
       return true;
     }
@@ -21,7 +21,7 @@ export class EventPolicy {
     return isAdminOrOrganizer(user, event);
   }
 
-  edit(user: InternalUser | null, event: InternalEvent): boolean {
+  edit(user: InternalUser | null, event: EventRowWithOrganizer): boolean {
     return isAdminOrOrganizer(user, event);
   }
 }

@@ -1,6 +1,6 @@
 import type { EventResponse, EventSummary } from './dto/index.js';
-import { effectiveStatus } from './event.status.js';
-import type { EventRow, InternalEvent } from './event.types.js';
+import { effectiveEventStatus } from './event.status.js';
+import type { EventRow, EventRowWithOrganizer } from './event.types.js';
 
 export type ImageUrlBuilder = (publicId: string) => string;
 
@@ -14,12 +14,12 @@ const toEventFields = (event: EventRow, imageUrl: ImageUrlBuilder) => ({
   currency: event.currency,
   startDate: event.startDate.toISOString(),
   endDate: event.endDate.toISOString(),
-  status: effectiveStatus(event),
+  status: effectiveEventStatus(event),
   images: event.images.map((publicId) => ({ id: publicId, url: imageUrl(publicId) })),
 });
 
 export const toEventResponse = (
-  event: InternalEvent,
+  event: EventRowWithOrganizer,
   imageUrl: ImageUrlBuilder,
 ): EventResponse => ({
   ...toEventFields(event, imageUrl),

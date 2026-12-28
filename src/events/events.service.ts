@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { AuthorizationService } from '@nestjs/authorization';
 import { END_AFTER_START_MESSAGE } from './event.rules.js';
 import { EventsRepository } from './events.repository.js';
-import type { CreateEventInput, EditEventInput, EventRow, InternalEvent } from './event.types.js';
+import type {
+  CreateEventInput,
+  EditEventInput,
+  EventRow,
+  EventRowWithOrganizer,
+} from './event.types.js';
 import { EventPolicy } from './event.policy.js';
 import type { InternalUser } from '../users/index.js';
 import {
@@ -12,7 +17,7 @@ import {
   type PageResult,
   type PaginationQuery,
 } from '../shared/index.js';
-import { canTransition, effectiveStatus } from './event.status.js';
+import { canTransition, effectiveEventStatus } from './event.status.js';
 import { TicketTypesRepository } from './ticket-types/ticket-types.repository.js';
 import type { DiscoverEventsQuery } from './dto/index.js';
 import { type UploadSignature, ImagesService } from '../images/index.js';
@@ -27,7 +32,7 @@ export class EventsService {
     private readonly imagesService: ImagesService,
   ) {}
 
-  async getEditableEvent(eventId: string, user: InternalUser): Promise<InternalEvent> {
+  async getEditableEvent(eventId: string, user: InternalUser): Promise<EventRowWithOrganizer> {
     const event = await this.eventsRepository.findById(eventId);
 
     const canViewEvent =
@@ -39,7 +44,7 @@ export class EventsService {
 
     if (!canEditEvent) throw new AppError(ErrorCode.FORBIDDEN);
 
-    const eventStatus = effectiveStatus(event);
+    const eventStatus = effectiveEventStatus(event);
 
     if (eventStatus === 'cancelled' || eventStatus === 'ended') {
       throw new AppError(ErrorCode.EVENT_NOT_EDITABLE);
@@ -48,13 +53,17 @@ export class EventsService {
     return event;
   }
 
-  async create(organizerId: string, input: CreateEventInput): Promise<InternalEvent> {
+  async create(organizerId: string, input: CreateEventInput): Promise<EventRowWithOrganizer> {
     const createdEvent = await this.eventsRepository.create(organizerId, input);
 
     return createdEvent;
   }
 
-  async edit(eventId: string, user: InternalUser, input: EditEventInput): Promise<InternalEvent> {
+  async edit(
+    eventId: string,
+    user: InternalUser,
+    input: EditEventInput,
+  ): Promise<EventRowWithOrganizer> {
     const event = await this.getEditableEvent(eventId, user);
 
     const startDate = input.startDate ?? event.startDate;
@@ -86,10 +95,10 @@ export class EventsService {
     return this.eventsRepository.edit(eventId, input);
   }
 
-  async publish(eventId: string, user: InternalUser): Promise<InternalEvent> {
+  async publish(eventId: string, user: InternalUser): Promise<EventRowWithOrganizer> {
     const event = await this.getEditableEvent(eventId, user);
 
-    if (!canTransition(effectiveStatus(event), 'published')) {
+    if (!canTransition(effectiveEventStatus(event), 'published')) {
       throw new AppError(ErrorCode.EVENT_ALREADY_PUBLISHED);
     }
 
@@ -108,10 +117,10 @@ export class EventsService {
     return published;
   }
 
-  async cancel(eventId: string, user: InternalUser): Promise<InternalEvent> {
+  async cancel(eventId: string, user: InternalUser): Promise<EventRowWithOrganizer> {
     const event = await this.getEditableEvent(eventId, user);
 
-    if (!canTransition(effectiveStatus(event), 'cancelled')) {
+    if (!canTransition(effectiveEventStatus(event), 'cancelled')) {
       throw new AppError(ErrorCode.EVENT_NOT_PUBLISHED);
     }
 
@@ -138,7 +147,7 @@ export class EventsService {
     return this.imagesService.signUpload(eventImagesFolder(event.id));
   }
 
-  async getById(eventId: string, user: InternalUser | null): Promise<InternalEvent> {
+  async getById(eventId: string, user: InternalUser | null): Promise<EventRowWithOrganizer> {
     const event = await this.eventsRepository.findById(eventId);
 
     if (!event) {
