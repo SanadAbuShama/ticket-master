@@ -1,5 +1,6 @@
 import type { orderItems, orders } from '../database/index.js';
 import type { EventRowWithOrganizer } from '../events/index.js';
+import type { TicketRowWithTitle } from '../events/tickets/ticket.types.js';
 
 export type OrderRow = typeof orders.$inferSelect;
 export type OrderItemRow = typeof orderItems.$inferSelect;
@@ -19,8 +20,13 @@ export interface CreatedOrder {
   items: OrderItemRow[];
 }
 
+export type OrderItemRowWithTitle = OrderItemRow & {
+  title: string;
+};
+
 export interface OrderDetails {
   order: OrderRow;
-  event: Pick<EventRowWithOrganizer, 'id' | 'name' | 'startDate' | 'timezone'>;
-  items: (OrderItemRow & { title: string })[];
+  event: EventRowWithOrganizer;
+  items: OrderItemRowWithTitle[];
+  tickets: TicketRowWithTitle[];
 }

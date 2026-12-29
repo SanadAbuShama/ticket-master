@@ -22,6 +22,7 @@ import { TicketTypesRepository } from './ticket-types/ticket-types.repository.js
 import type { DiscoverEventsQuery } from './dto/index.js';
 import { type UploadSignature, ImagesService } from '../images/index.js';
 import { eventImagesFolder } from './event-images.utils.js';
+import type { Executor } from '../database/database.types.js';
 
 @Injectable()
 export class EventsService {
@@ -147,8 +148,12 @@ export class EventsService {
     return this.imagesService.signUpload(eventImagesFolder(event.id));
   }
 
-  async getById(eventId: string, user: InternalUser | null): Promise<EventRowWithOrganizer> {
-    const event = await this.eventsRepository.findById(eventId);
+  async getById(
+    eventId: string,
+    user: InternalUser | null,
+    executor?: Executor,
+  ): Promise<EventRowWithOrganizer> {
+    const event = await this.eventsRepository.findById(eventId, executor);
 
     if (!event) {
       throw new AppError(ErrorCode.NOT_FOUND);

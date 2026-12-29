@@ -1,11 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import { assertEventOnSale, EventsService, TicketTypesRepository } from '../events/index.js';
+import {
+  type TicketInput,
+  assertEventOnSale,
+  EventsService,
+  TicketTypesRepository,
+  generateTicketCode,
+} from '../events/index.js';
 import type { InternalUser } from '../users/index.js';
 import type { CreateOrderRequest } from './dto/index.js';
 import { OrdersRepository } from './orders.repository.js';
 import { AppError, ErrorCode, type ErrorDetail } from '../shared/index.js';
 import { assertLineAllowed } from './order.rules.js';
 import type { OrderDetails } from './order.types.js';
+import { effectiveOrderStatus } from './order.status.js';
 
 @Injectable()
 export class OrdersService {
@@ -63,6 +70,7 @@ export class OrdersService {
         quantity,
         unitPrice: ticketType.price,
       }));
+
       const totalAmount = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
 
       const created = await this.ordersRepository.create(
@@ -78,26 +86,80 @@ export class OrdersService {
         tx,
       );
 
-      const titleOf = (ticketTypeId: string) => {
-        const ticketType = ticketTypeById.get(ticketTypeId);
-        if (!ticketType) throw new Error(`Ticket type ${ticketTypeId} was not locked`);
-        return ticketType.title;
-      };
+      const createdOrderItems = await this.ordersRepository.findOrderItems(created.order.id, tx);
 
       return {
         order: created.order,
-        event: {
-          id: event.id,
-          name: event.name,
-          startDate: event.startDate,
-          timezone: event.timezone,
-        },
-        items: created.items.map((item) => ({ ...item, title: titleOf(item.ticketTypeId) })),
+        event: event,
+        items: createdOrderItems,
+        tickets: [],
       };
     });
   }
 
   async expireOverdueOrders(): Promise<number> {
     return await this.ordersRepository.expireHolds();
+  }
+
+  async confirm(orderId: string, buyer: InternalUser): Promise<OrderDetails> {
+    return this.ordersRepository.transaction(async (tx) => {
+      const lockedOrder = await this.ordersRepository.lockForBuyer(orderId, buyer.id, tx);
+
+      if (!lockedOrder) {
+        throw new AppError(ErrorCode.NOT_FOUND);
+      }
+
+      const event = await this.eventsService.getById(lockedOrder.eventId, buyer, tx);
+
+      if (lockedOrder.status === 'paid') {
+        const orderItems = await this.ordersRepository.findOrderItems(orderId, tx);
+        const tickets = await this.ordersRepository.findTickets(orderId, tx);
+
+        return {
+          order: lockedOrder,
+          event: event,
+          items: orderItems,
+          tickets,
+        };
+      }
+
+      if (lockedOrder.status !== 'pending_payment') {
+        throw new AppError(ErrorCode.ORDER_NOT_PENDING);
+      }
+
+      if (effectiveOrderStatus(lockedOrder) === 'expired') {
+        throw new AppError(ErrorCode.ORDER_EXPIRED);
+      }
+
+      if (lockedOrder.totalAmount > 0) {
+        throw new AppError(ErrorCode.PAYMENT_REQUIRED);
+      }
+
+      assertEventOnSale(event);
+
+      const paidOrder = await this.ordersRepository.markPaid(orderId, tx);
+
+      const orderItems = await this.ordersRepository.findOrderItems(orderId, tx);
+
+      const ticketsToCreate: TicketInput[] = orderItems.flatMap((item) =>
+        Array.from({ length: item.quantity }, () => ({
+          orderId,
+          ticketTypeId: item.ticketTypeId,
+          code: generateTicketCode(),
+          status: 'valid' as const,
+        })),
+      );
+
+      await this.ordersRepository.createTickets(ticketsToCreate, tx);
+
+      const tickets = await this.ordersRepository.findTickets(orderId, tx);
+
+      return {
+        order: paidOrder,
+        event,
+        items: orderItems,
+        tickets: tickets,
+      };
+    });
   }
 }

@@ -4,9 +4,10 @@ import { EventOrdersController } from './events-orders.controller.js';
 import { OrdersService } from './orders.service.js';
 import { OrdersRepository } from './orders.repository.js';
 import { OrdersExpiryJob } from './orders-expiry.job.js';
+import { OrdersController } from './orders.controller.js';
 
 @Module({
-  controllers: [EventOrdersController],
+  controllers: [EventOrdersController, OrdersController],
   imports: [EventsModule],
   providers: [OrdersService, OrdersRepository, OrdersExpiryJob],
 })

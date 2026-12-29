@@ -2,7 +2,7 @@ import type { OrderResponse } from './dto/index.js';
 import { effectiveOrderStatus } from './order.status.js';
 import type { OrderDetails } from './order.types.js';
 
-export function toOrderResponse({ order, event, items }: OrderDetails): OrderResponse {
+export function toOrderResponse({ order, event, items, tickets }: OrderDetails): OrderResponse {
   return {
     id: order.id,
     status: effectiveOrderStatus(order),
@@ -23,6 +23,12 @@ export function toOrderResponse({ order, event, items }: OrderDetails): OrderRes
     currency: order.currency,
     expiresAt: order.expiresAt.toISOString(),
     createdAt: order.createdAt.toISOString(),
-    tickets: [],
+    tickets: tickets.map(({ id, code, status, ticketTypeId, title }) => ({
+      id,
+      title,
+      code,
+      status,
+      ticketTypeId,
+    })),
   };
 }

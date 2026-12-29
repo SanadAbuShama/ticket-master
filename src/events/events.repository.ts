@@ -9,7 +9,7 @@ import {
   type PaginationQuery,
   escapeLike,
 } from '../shared/index.js';
-import { events, ticketTypes, users } from '../database/index.js';
+import { events, ticketTypes, users, type Executor } from '../database/index.js';
 import type {
   CreateEventInput,
   EditEventInput,
@@ -165,8 +165,8 @@ export class EventsRepository {
     return { items, total };
   }
 
-  async findById(id: string): Promise<EventRowWithOrganizer | null> {
-    const [eventRow] = await this.db
+  async findById(id: string, executor: Executor = this.db): Promise<EventRowWithOrganizer | null> {
+    const [eventRow] = await executor
       .select({
         event: events,
         organizer: {

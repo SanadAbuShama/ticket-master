@@ -19,6 +19,9 @@ export const ErrorCode = {
   SOLD_OUT: 'SOLD_OUT',
   SALES_CLOSED: 'SALES_CLOSED',
   PER_ORDER_LIMIT_EXCEEDED: 'PER_ORDER_LIMIT_EXCEEDED',
+  ORDER_NOT_PENDING: 'ORDER_NOT_PENDING',
+  ORDER_EXPIRED: 'ORDER_EXPIRED',
+  PAYMENT_REQUIRED: 'PAYMENT_REQUIRED',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -44,6 +47,9 @@ export const statusByCode: Record<ErrorCode, number> = {
   SOLD_OUT: 409,
   SALES_CLOSED: 409,
   PER_ORDER_LIMIT_EXCEEDED: 400,
+  ORDER_NOT_PENDING: 409,
+  ORDER_EXPIRED: 409,
+  PAYMENT_REQUIRED: 409,
 };
 
 export const codeByStatus: Partial<Record<number, ErrorCode>> = {
@@ -76,4 +82,7 @@ export const messageByCode: Record<ErrorCode, string> = {
   SOLD_OUT: 'One of the items requested is sold out',
   SALES_CLOSED: 'Sales has ended',
   PER_ORDER_LIMIT_EXCEEDED: 'An item quantity has exceeded the limit per order',
+  ORDER_NOT_PENDING: 'The order is not pending payment',
+  ORDER_EXPIRED: 'This order hold has expired',
+  PAYMENT_REQUIRED: 'This order needs payment',
 };

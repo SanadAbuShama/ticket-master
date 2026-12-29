@@ -13,3 +13,4 @@ export * from './events.repository.js';
 export * from './events.service.js';
 export * from './me-events.controller.js';
 export * from './ticket-types/index.js';
+export * from './tickets/index.js';

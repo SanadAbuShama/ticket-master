@@ -4,7 +4,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { eq, sql } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { events, orders, ticketTypes } from '../src/database/index.js';
+import { events, orders, tickets, ticketTypes } from '../src/database/index.js';
 import { TicketTypesRepository } from '../src/events/index.js';
 import { OrdersService } from '../src/orders/index.js';
 import { HOLD_MINUTES } from '../src/orders/orders.repository.js';
@@ -20,6 +20,7 @@ import {
 } from './helpers.js';
 
 const MINUTE_MS = 60 * 1000;
+const TICKET_CODE = /^[A-Za-z0-9_-]{22}$/;
 
 /** A request body: `itemsOf([id, 2], [otherId, 1])`. */
 const itemsOf = (...lines: [ticketTypeId: string, quantity: number][]) => ({
@@ -85,6 +86,30 @@ describe('Orders (e2e)', () => {
       body,
     );
 
+  const confirm = (orderId: string, cookie?: string[]) =>
+    withCookie(request(app.getHttpServer()).post(`/api/v1/orders/${orderId}/confirm`), cookie);
+
+  /** Sara holds 2 General and 1 VIP, both free. */
+  const createPendingOrder = async (vipOverrides: Record<string, unknown> = {}) => {
+    const { event, ticketTypeIds } = await createOnSaleEvent(
+      { title: 'General' },
+      { title: 'VIP', capacity: 5, ...vipOverrides },
+    );
+    const [generalId, vipId] = ticketTypeIds;
+    const response = await reserve(
+      event.id,
+      itemsOf([generalId!, 2], [vipId!, 1]),
+      buyerCookie,
+    ).expect(201);
+
+    return {
+      eventId: event.id,
+      generalId: generalId!,
+      vipId: vipId!,
+      orderId: response.body.id,
+    };
+  };
+
   /** Signs up another buyer and reserves one ticket for them; returns the order's ID. */
   const reserveAs = async (name: string, eventId: string, ticketTypeId: string) => {
     const { cookie } = await signUp(app, { name, email: `${name.toLowerCase()}@mail.com` });
@@ -109,6 +134,8 @@ describe('Orders (e2e)', () => {
       ?.status;
 
   const orderCount = () => db.$count(orders);
+
+  const ticketCount = () => db.$count(tickets);
 
   beforeAll(async () => {
     app = await createTestApp();
@@ -443,6 +470,150 @@ describe('Orders (e2e)', () => {
 
         expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
         expect(await orderCount()).toBe(0);
+      });
+    });
+  });
+
+  describe('POST /api/v1/orders/:id/confirm', () => {
+    describe('completing an order', () => {
+      it('marks a pending free order paid and issues one ticket per admission', async () => {
+        const { orderId, generalId, vipId } = await createPendingOrder();
+
+        const response = await confirm(orderId, buyerCookie).expect(200);
+
+        expect(response.body).toMatchObject({ id: orderId, status: 'paid', total: 0 });
+        expect(response.body.tickets).toHaveLength(3);
+        for (const ticket of response.body.tickets) {
+          expect(ticket).toEqual({
+            id: expect.any(String),
+            code: expect.stringMatching(TICKET_CODE),
+            ticketTypeId: expect.any(String),
+            title: expect.any(String),
+            status: 'valid',
+          });
+        }
+
+        const ticketTypeIdsOf = response.body.tickets.map(
+          (ticket: { ticketTypeId: string }) => ticket.ticketTypeId,
+        );
+        expect(ticketTypeIdsOf.filter((id: string) => id === generalId)).toHaveLength(2);
+        expect(ticketTypeIdsOf.filter((id: string) => id === vipId)).toHaveLength(1);
+
+        const codes = response.body.tickets.map((ticket: { code: string }) => ticket.code);
+        expect(new Set(codes).size).toBe(3);
+      });
+
+      it('moves the seats from held to sold, leaving availability unchanged', async () => {
+        const { orderId, generalId } = await createPendingOrder();
+        expect(await availabilityOf(generalId)).toMatchObject({ sold: 0, held: 2, available: 8 });
+
+        await confirm(orderId, buyerCookie).expect(200);
+
+        expect(await availabilityOf(generalId)).toMatchObject({ sold: 2, held: 0, available: 8 });
+      });
+
+      it('returns the same order and tickets when confirmed again', async () => {
+        const { orderId } = await createPendingOrder();
+        const first = await confirm(orderId, buyerCookie).expect(200);
+
+        const second = await confirm(orderId, buyerCookie).expect(200);
+
+        expect(second.body).toEqual(first.body);
+        expect(await ticketCount()).toBe(3);
+      });
+
+      it('creates the tickets once when two confirms arrive at the same moment', async () => {
+        const { orderId } = await createPendingOrder();
+
+        const [first, second] = await Promise.all([
+          confirm(orderId, buyerCookie),
+          confirm(orderId, buyerCookie),
+        ]);
+
+        // The second waits for the first's lock, then finds the order already paid.
+        expect([first.status, second.status]).toEqual([200, 200]);
+        expect(second.body.tickets).toEqual(first.body.tickets);
+        expect(await ticketCount()).toBe(3);
+      });
+    });
+
+    describe('orders that cannot be completed', () => {
+      it('refuses a hold whose time is up, issuing no tickets', async () => {
+        const { orderId } = await createPendingOrder();
+        await makeOverdue(orderId);
+
+        const response = await confirm(orderId, buyerCookie).expect(409);
+
+        expect(response.body.error.code).toBe(ErrorCode.ORDER_EXPIRED);
+        expect(await ticketCount()).toBe(0);
+      });
+
+      it('refuses an order that is no longer pending', async () => {
+        const { orderId } = await createPendingOrder();
+        await db.update(orders).set({ status: 'cancelled' }).where(eq(orders.id, orderId));
+
+        const response = await confirm(orderId, buyerCookie).expect(409);
+
+        expect(response.body.error.code).toBe(ErrorCode.ORDER_NOT_PENDING);
+      });
+
+      it('refuses an order that costs money with PAYMENT_REQUIRED', async () => {
+        const { orderId } = await createPendingOrder({ price: 5000 });
+
+        const response = await confirm(orderId, buyerCookie).expect(409);
+
+        expect(response.body.error.code).toBe(ErrorCode.PAYMENT_REQUIRED);
+        expect(await statusOf(orderId)).toBe('pending_payment');
+        expect(await ticketCount()).toBe(0);
+      });
+
+      it('refuses a hold on an event that was cancelled after it was made', async () => {
+        const { orderId, eventId } = await createPendingOrder();
+        await db.update(events).set({ status: 'cancelled' }).where(eq(events.id, eventId));
+
+        const response = await confirm(orderId, buyerCookie).expect(409);
+
+        expect(response.body.error.code).toBe(ErrorCode.EVENT_NOT_PUBLISHED);
+      });
+
+      it('refuses a hold on an event that has started since it was made', async () => {
+        const { orderId, eventId } = await createPendingOrder();
+        await db
+          .update(events)
+          .set({ startDate: daysAgo(1), endDate: daysFromNow(1) })
+          .where(eq(events.id, eventId));
+
+        const response = await confirm(orderId, buyerCookie).expect(409);
+
+        expect(response.body.error.code).toBe(ErrorCode.EVENT_ALREADY_STARTED);
+      });
+    });
+
+    describe('access (BR-12)', () => {
+      it("gives another user the same 404 for someone else's order as for a random ID", async () => {
+        const { orderId } = await createPendingOrder();
+        const linaCookie = await signUpLina();
+
+        const theirs = await confirm(orderId, linaCookie).expect(404);
+        const missing = await confirm(crypto.randomUUID(), linaCookie).expect(404);
+
+        expect(theirs.body.error).toEqual(missing.body.error);
+        expect(await statusOf(orderId)).toBe('pending_payment');
+      });
+
+      it('rejects a malformed order ID', async () => {
+        const response = await confirm('not-a-uuid', buyerCookie).expect(400);
+
+        expect(invalidFields(response.body)).toContain('id');
+      });
+
+      it('rejects a request without a session', async () => {
+        const { orderId } = await createPendingOrder();
+
+        const response = await confirm(orderId).expect(401);
+
+        expect(response.body.error.code).toBe(ErrorCode.UNAUTHENTICATED);
+        expect(await statusOf(orderId)).toBe('pending_payment');
       });
     });
   });
