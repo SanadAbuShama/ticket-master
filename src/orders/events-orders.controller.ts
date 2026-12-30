@@ -14,13 +14,14 @@ import {
 import { OrdersService } from './orders.service.js';
 import { toOrderResponse } from './order.mapper.js';
 import type { InternalUser } from '../users/index.js';
+import { OrderPolicy } from './order.policy.js';
 
 @ApiTags('Orders')
 @Controller('events/:eventId/orders')
 export class EventOrdersController {
   constructor(private readonly ordersService: OrdersService) {}
 
-  @Can.Anyone()
+  @Can(OrderPolicy, 'create')
   @ApiCreatedResponse({
     description: 'The created order',
     standardSchema: orderResponseSchema,

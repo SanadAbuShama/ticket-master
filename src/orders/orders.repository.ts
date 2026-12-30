@@ -82,15 +82,11 @@ export class OrdersRepository {
     return { order, items: insertedItems };
   }
 
-  async lockForBuyer(
-    orderId: string,
-    userId: string,
-    executor: Executor,
-  ): Promise<OrderRow | null> {
+  async lockForBuyer(orderId: string, executor: Executor): Promise<OrderRow | null> {
     const [order] = await executor
       .select()
       .from(orders)
-      .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
+      .where(and(eq(orders.id, orderId)))
       .for('update');
 
     return order ?? null;

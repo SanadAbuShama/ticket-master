@@ -13,6 +13,8 @@ import { AppError, ErrorCode, type ErrorDetail } from '../shared/index.js';
 import { assertLineAllowed } from './order.rules.js';
 import type { OrderDetails } from './order.types.js';
 import { effectiveOrderStatus } from './order.status.js';
+import { OrderPolicy } from './order.policy.js';
+import { AuthorizationService } from '@nestjs/authorization';
 
 @Injectable()
 export class OrdersService {
@@ -20,6 +22,7 @@ export class OrdersService {
     private readonly ordersRepository: OrdersRepository,
     private readonly ticketTypesRepository: TicketTypesRepository,
     private readonly eventsService: EventsService,
+    private readonly authorization: AuthorizationService,
   ) {}
 
   async reserve(
@@ -103,9 +106,12 @@ export class OrdersService {
 
   async confirm(orderId: string, buyer: InternalUser): Promise<OrderDetails> {
     return this.ordersRepository.transaction(async (tx) => {
-      const lockedOrder = await this.ordersRepository.lockForBuyer(orderId, buyer.id, tx);
+      const lockedOrder = await this.ordersRepository.lockForBuyer(orderId, tx);
 
-      if (!lockedOrder) {
+      const canManage =
+        !!lockedOrder && (await this.authorization.can(OrderPolicy, 'manage', buyer, lockedOrder));
+
+      if (!lockedOrder || !canManage) {
         throw new AppError(ErrorCode.NOT_FOUND);
       }
 
